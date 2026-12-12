@@ -1,0 +1,11 @@
+{
+  "name": "deep-dive",
+  "owner": { "name": "Jan Svejda" },
+  "plugins": [
+    {
+      "name": "deep-dive",
+      "source": "./",
+      "description": "Turn architecture docs, specs and RFCs into explainer pages engineers understand in ten minutes and remember a week later."
+    }
+  ]
+}

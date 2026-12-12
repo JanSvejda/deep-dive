@@ -1,0 +1,8 @@
+{
+  "name": "deep-dive",
+  "version": "1.0.0",
+  "description": "Turn architecture docs, specs and RFCs into explainer pages engineers understand in ten minutes and remember a week later.",
+  "author": { "name": "Jan Svejda" },
+  "license": "MIT",
+  "skills": "./skills/"
+}
