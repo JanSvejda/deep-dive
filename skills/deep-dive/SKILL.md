@@ -1,6 +1,6 @@
 ---
 name: deep-dive
-description: Turn a technical explanation - software architecture, a rewrite, a technical spec, a design doc, an RFC, an incident analysis - into a page that engineers understand fast and still remember a week later. Applies cognitive-load, multimedia-learning, program-comprehension and retrieval-practice research instead of producing a wall of text. Use when the user asks for a "deep dive" or to "explain", "make understandable", "visualize", "make an explainer/overview/one-pager" of a system, design or spec, when an existing doc or artifact is too dense, or before publishing any architecture/spec artifact meant for other people.
+description: Turn a technical explanation - software architecture, a rewrite, a technical spec, a design doc, an RFC, an incident analysis - into a page designed so that engineers understand it fast and still remember it a week later. Applies cognitive-load, multimedia-learning, program-comprehension and retrieval-practice research instead of producing a wall of text. Use when the user asks for a "deep dive" or to "explain", "make understandable", "visualize", "make an explainer/overview/one-pager" of a system, design or spec, when an existing doc or artifact is too dense, or before publishing any architecture/spec artifact meant for other people.
 argument-hint: "<what to explain, or a path/URL of the dense source to rework>"
 ---
 
@@ -206,15 +206,20 @@ Follow the user's writing-style rules if any exist (they win). On top of that:
 
 ## 7. Build
 
-- HTML artifact (default for anything with diagrams): first call Artifact `quickstart`
-  per the Artifact tool rules; follow its page contract. Without an Artifact tool, write one
-  self-contained HTML file (inline CSS and JS, Google Fonts only). Use the house style in `assets/`:
-  `house.FONTS` in the head, `house.css` after any other CSS, `rail.js` after the page
-  script, and `house.apply(body, ideas)` on the page body (house.JS carries `rail.js`, `check.js` and `nav.js`: the rail, the check layer and the keyboard shortcuts; press `?` on a page for the list) (it moves the section links into
-  the rail and adds the spectrum of idea lines). `references/DESIGN.md` describes the
-  style; `references/PRODUCT.md` the readers it is made for. Do not restyle a page by hand:
-  change the house style, so every deep-dive page stays one family. Load `artifact-diagramming` for
-  SVG work and `dataviz` before any chart when those skills are available. Components: `references/patterns.md`.
+- HTML page (default for anything with diagrams): one self-contained file (inline CSS and
+  JS, Google Fonts only) that opens in any browser. Copy `assets/template.html`, fill it in
+  (it shows the markup of every component), then run
+  `python3 scripts/build.py source.html page.html`. The build adds the fonts, the house
+  stylesheet (`assets/house.css`), the section menu, the row of ideas and the house scripts
+  (`page.js`: guesses, story, step animations; `check.js`: the check layer and the re-check;
+  `rail.js` and `nav.js`: the menu and keyboard shortcuts, `?` on a page lists them). The
+  source holds no `<style>` or `<script>` of its own: do not restyle a page by hand; change
+  the house style, so every deep-dive page stays one family. `references/DESIGN.md`
+  describes the style, `references/PRODUCT.md` the readers it is made for, and
+  `references/patterns.md` the components. Load `artifact-diagramming` for SVG work and
+  `dataviz` before any chart when those skills are available. If the host can publish a
+  page (for example Claude's Artifact tool), publish the built file; otherwise hand over
+  the file.
 - Markdown / wiki page: same layers; mermaid for diagrams; `<details>` for the reference
   layer; quiz as a "Check yourself" list with answers in `<details>`.
 - Terminal answer: only steps 1, 3 and 6 apply - bottom line first, 3-5 numbered ideas,
@@ -253,4 +258,4 @@ Run these, fix, then publish:
    one small example plus at most one more visual.
 
 When reworking an existing explainer, keep its correct content and its URL unless the user
-wants a side-by-side comparison; then publish a new artifact and say which is which.
+wants a side-by-side comparison; then build a new page and say which is which.

@@ -1,5 +1,9 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep-dive Skill</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Source+Sans+3:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400..600&display=swap">
@@ -429,13 +433,15 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
 }
 
 </style>
+</head>
+<body>
 <a class="dd-skip" href="#content">Skip to content</a>
 <div class="wrap">
 <nav class="dd-rail" aria-label="Sections"><ol><li><a href="#guess"><span class="lbl">Three guesses</span><small>1 min</small></a></li><li><a href="#picture"><span class="lbl">The whole picture</span><small>1 min</small></a></li><li><a href="#ideas"><span class="lbl">Four ideas</span><small>4 min</small></a></li><li><a href="#story"><span class="lbl">One run</span><small>2 min</small></a></li><li><a href="#numbers"><span class="lbl">The evidence</span><small>1 min</small></a></li><li><a href="#check"><span class="lbl">Check yourself</span><small>1 min</small></a></li><li><a href="#recap"><span class="lbl">Recap</span></a></li><li><a href="#reference"><span class="lbl">Reference</span><small>as needed</small></a></li></ol><p class="stopped-note" hidden>The menu marks where you stopped last time.</p></nav>
 
 <header id="content" tabindex="-1">
   <h1>The deep‑dive skill</h1>
-  <p class="bluf"><code>/deep-dive</code> turns an architecture, a design doc or a spec into one explainer page that a colleague understands in about ten minutes and still remembers a week later. It cuts the content to 3-5 ideas with one colour each, keeps the product's own words, shows every idea on a small example first, and asks the reader questions before and after.</p>
+  <p class="bluf"><code>/deep-dive</code> turns an architecture, a design doc or a spec into one explainer page, designed so that a colleague understands it in about ten minutes and still remembers it a week later. It cuts the content to 3-5 ideas with one colour each, keeps the product's own words, shows every idea on a small example first, and asks the reader questions before and after.</p>
   <ol class="idea-index" aria-label="The ideas of this page"><li class="i1"><a href="#idea1"><b>1</b><span>Few ideas</span></a></li><li class="i2"><a href="#idea2"><b>2</b><span>Product words</span></a></li><li class="i3"><a href="#idea3"><b>3</b><span>Small example first</span></a></li><li class="i4"><a href="#idea4"><b>4</b><span>Ask before and after</span></a></li></ol>
   <div class="goals-wrap">
     <p class="goals-lead">After about ten minutes you can:</p>
@@ -449,7 +455,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   
 </header>
 
-<section id="guess">
+<section id="guess" data-time="1 min">
   <h2>Three guesses</h2>
   <p>Pick an answer before reading on, even if you have no idea. Each answer is revealed in the idea it belongs to.</p>
   <div class="pq-list">
@@ -481,7 +487,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   <p class="pq-note">Your guesses stay in this browser tab only.</p>
 </section>
 
-<section id="picture">
+<section id="picture" data-rail="The whole picture" data-time="1 min">
   <h2>Layers of a deep-dive page</h2>
   <figure class="overview">
     <div class="wide-only"><svg viewBox="0 0 640 408" role="img" aria-label="Layers of a deep-dive page from top to bottom: headline, three guesses, whole picture, idea blocks, story, check yourself, recap and the collapsed reference. Idea 1 marks the picture, the idea blocks and the recap; idea 2 spans every layer; idea 3 marks the small example in each idea block; idea 4 marks the guesses, the check and the recap.">
@@ -558,7 +564,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   <figcaption>Each number is one idea of the skill and keeps its colour on this whole page. The term strip is a short list like the one below. The reader can stop after any layer; the reference at the bottom is collapsed.</figcaption>
   <dl class="why">
     <dt>Skill</dt><dd>a folder with a <code>SKILL.md</code> that Claude Code loads when you type <code>/deep-dive</code>; this one lives in <code>skills/deep-dive/</code> of this repository.</dd>
-    <dt>Artifact</dt><dd>a private web page on claude.ai that Claude publishes; the default output of the skill.</dd>
+    <dt>Page</dt><dd>one self-contained HTML file, the default output of the skill; it opens in any browser and can be published as an artifact.</dd>
     <dt>Reader model</dt><dd>three lines written before anything else: who reads, what they must be able to do afterwards, how much time they have.</dd>
     <dt>Small example</dt><dd>toy data small enough to hold in your head (three cases, two teams, one user), shown before the real scale.</dd>
     <dt>Step animation</dt><dd>a diagram that changes one thing per step while the reader presses Play or Next; never plays on its own.</dd>
@@ -566,7 +572,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   </dl>
 </section>
 
-<section id="ideas">
+<section id="ideas" data-time="4 min">
   <h2>Four ideas</h2>
   <p>Each idea fixes one way a wall of text fails its reader.</p>
 
@@ -607,7 +613,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
       <dt>Mechanism</dt><dd>Group the content into 3-5 ideas, each as problem → mechanism → consequence with its reason and the rejected alternative. The number, name and colour repeat in every section. What serves no reading goal goes into the collapsed reference.</dd>
       <dt>Evidence</dt><dd>Signalling, meaning cues such as numbers and colours that mark the structure: <span class="big">g 0.53</span> for remembering, 0.33 for applying it to new problems. Interesting but irrelevant extras measurably hurt learning (58 studies).</dd>
     </dl>
-    <div class="reveal" data-reveal="q1" hidden></div>
+    <div class="reveal" data-reveal="q1" data-ok="b">Answer: three to five, the rest in a reference. A reader holds about four new things at once. Points that serve no reading goal go into the collapsed reference.</div>
   </article>
 
   <article class="idea-block i2" id="idea2">
@@ -644,7 +650,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
       <dt>Mechanism</dt><dd>Before writing, the skill lists the terms in the source, code, feature flags, API and wiki. Only those may name things. An analogy is allowed only in a mapping table, and is dropped when the product term is already a picture (queue, path, revision).</dd>
       <dt>Source</dt><dd><span class="big">1 word per concept</span>. From review of the first test page, which swapped a product term for a friendlier word, and from notation theory (Moody 2009, not measured).</dd>
     </dl>
-    <div class="reveal" data-reveal="q2" hidden></div>
+    <div class="reveal" data-reveal="q2" data-ok="b">Answer: it replaces it with "queue" everywhere. Only terms on the product vocabulary list may name things; a second word makes readers look for a second concept.</div>
   </article>
 
   <article class="idea-block i3" id="idea3">
@@ -704,14 +710,14 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
       <dt>Mechanism</dt><dd>2-3 guesses at the top, revealed inside the matching idea. At the end, 4-6 questions that apply an idea, with feedback on why the answer is right and why the chosen one is wrong, and one explanation written from memory before the model answer opens. A reader who returns after a day or more is offered the same questions again, missed ones first.</dd>
       <dt>Evidence</dt><dd>Retrieval practice g 0.50 against rereading, 0.73 with feedback. Spaced retrieval <span class="big">g 0.74</span> against one sitting. Pre-questions g 0.54, only for the content asked about.</dd>
     </dl>
-    <div class="reveal" data-reveal="q3" hidden></div>
+    <div class="reveal" data-reveal="q3" data-ok="a">Answer: they learn that content better. Pre-questions raise learning of the content they ask about (g 0.54), even after a wrong guess. Other content does not benefit.</div>
   </article>
 </section>
 
-<section id="story">
+<section id="story" data-rail="One run" data-time="2 min">
   <h2>How this page was built</h2>
   <p>This page was made with the skill itself. Step through at your own pace.</p>
-  <div class="stepper" id="stepper">
+  <div class="stepper">
     <div class="st-head">
       <div class="st-dots" role="group" aria-label="Steps">
         <button class="st-dot i0" data-go="0" aria-current="step" aria-label="Step 1">1</button>
@@ -722,9 +728,9 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
         <button class="st-dot i0" data-go="5" aria-label="Step 6">6</button>
       </div>
       <div class="st-btns">
-        <button class="st-btn" id="st-prev" disabled>Back</button>
-        <button class="st-btn" id="st-next">Next</button>
-        <button class="st-btn" id="st-all" aria-pressed="false">Show all</button>
+        <button class="st-btn st-prev" disabled>Back</button>
+        <button class="st-btn st-next">Next</button>
+        <button class="st-btn st-all" aria-pressed="false">Show all</button>
       </div>
     </div>
     <div class="st-step i0" data-step="0">
@@ -733,7 +739,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
     </div>
     <div class="st-step i2" data-step="1" hidden>
       <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: Product words</span>Vocabulary list</h3>
-      <p>From <code>SKILL.md</code> and its references: skill, artifact, reader model, small example, step animation, cold-reader test. They became the term strip under the overview picture. On the first test page a draft had slipped in a friendlier word for a product term; a reviewer caught it, and the vocabulary list became a fixed step of the skill.</p>
+      <p>From <code>SKILL.md</code> and its references: skill, page, reader model, small example, step animation, cold-reader test. They became the term strip under the overview picture. On the first test page a draft had slipped in a friendlier word for a product term; a reviewer caught it, and the vocabulary list became a fixed step of the skill.</p>
     </div>
     <div class="st-step i1" data-step="2" hidden>
       <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Few ideas</span>Four ideas</h3>
@@ -758,7 +764,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   </div>
 </section>
 
-<section id="numbers">
+<section id="numbers" data-rail="The evidence" data-time="1 min">
   <h2>Measured effects</h2>
   <figure class="chart">
     <div class="wide-only"><svg viewBox="0 0 640 598" role="img" aria-label="Dot plot of effect sizes behind the skill, between 0 and 0.75">
@@ -907,7 +913,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   <figcaption>Most effects are moderate, around half a standard deviation. Effect size is the difference between learners with and without the technique, in standard deviations; 0.5 moves an average learner from the 50th to about the 69th percentile. Independent meta-analyses; colour and the line under each name show which idea uses the result and where on the page. Mayer's own medians run higher (signalling 0.70), so the skill plans with these smaller numbers. Idea 2 has no measured effect. Pre-questions help only for the content they ask about.</figcaption>
 </section>
 
-<section id="check">
+<section id="check" data-time="1 min">
   <h2>Check yourself</h2>
   <p>Five situations the page has not shown. Answer from memory; each feedback points back to the idea it uses.</p>
   <div class="cq-list" id="cq-list">
@@ -1028,7 +1034,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
   <p>To run it: <code>/deep-dive &lt;what to explain, or a path or URL of the dense source&gt;</code>. It asks one question if the reader is unclear and otherwise assumes an engineer from a neighbouring team with ten minutes.</p>
 </section>
 
-<section id="reference">
+<section id="reference" data-time="as needed">
   <h2>Reference</h2>
   <p>Open only what you need.</p>
   <div class="ref-list">
@@ -1036,7 +1042,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
 <div class="ref-body">
 <p><code>/deep-dive &lt;what to explain, or a path or URL of the dense source&gt;</code>. Files: <code>SKILL.md</code> (the recipe), <code>references/evidence.md</code> (research and effect sizes), <code>references/patterns.md</code> (page components with markup).</p>
 <table><tr><th>Output</th><th>When</th><th>What applies</th></tr>
-<tr><td>HTML artifact</td><td>default, anything with diagrams</td><td>all steps; Artifact quickstart, artifact-diagramming and dataviz skills</td></tr>
+<tr><td>HTML page</td><td>default, anything with diagrams</td><td>all steps; <code>scripts/build.py</code>, plus artifact-diagramming and dataviz skills when available</td></tr>
 <tr><td>Markdown or wiki page</td><td>content belongs in a wiki</td><td>same layers; mermaid diagrams, <code>&lt;details&gt;</code> for reference and answers</td></tr>
 <tr><td>Terminal answer</td><td>a quick explanation in the session</td><td>steps 1, 3 and 6 only: bottom line, 3-5 ideas, one example, one ASCII diagram</td></tr></table></div>
 </details>
@@ -1050,7 +1056,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
 <tr><td>4 Layers</td><td>Headline, ideas, story, check, collapsed reference; headings are topic labels.</td></tr>
 <tr><td>5 Retrieval</td><td>Guesses, check-yourself questions with why-not feedback, explain-it box written from memory, recap picture, re-check a day or more later.</td></tr>
 <tr><td>6 Words</td><td>One term per concept from the list, numbers with a comparison, term strip, summary numbers that match the page; points stated, not staged.</td></tr>
-<tr><td>7 Build</td><td>Artifact in the shared house style, markdown or terminal; no decorative animation.</td></tr>
+<tr><td>7 Build</td><td>HTML page in the shared house style, markdown or terminal; no decorative animation.</td></tr>
 <tr><td>8 Verify</td><td>Squint, headline-only, picture-only, text pass, cold reader, fidelity, geometry lint, budget; then publish.</td></tr></table></div>
 </details>
 <details class="ref i1"><summary><span class="itag"><span class="n">1</span>Few ideas</span><span>Picture by kind of idea</span></summary>
@@ -1096,66 +1102,73 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
 </section>
 
 </div>
-
 <script>
+// deep-dive house style: the page's own interactions, driven by markup only.
+//  - pre-questions (.pq[data-pq]) with the answer in the matching .reveal[data-reveal][data-ok]
+//  - step-through stories (.stepper with .st-step, .st-dot[data-go], .st-prev/.st-next/.st-all)
+//  - step animations of small examples (figure.anim with data-show/-dim/-hot/-move)
+// Pages write markup as in assets/template.html and need no script of their own.
 (function () {
-  // --- pre-questions: commit a guess, reveal inside the matching idea ---
-  var answers = {
-    q1: { ok: 'b', text: 'Three to five, the rest in a reference', why: 'A reader holds about four new things at once. Points that serve no reading goal go into the collapsed reference.' },
-    q2: { ok: 'b', text: 'It replaces it with "queue" everywhere', why: 'Only terms on the product vocabulary list may name things; a second word makes readers look for a second concept.' },
-    q3: { ok: 'a', text: 'They learn that content better', why: 'Pre-questions raise learning of the content they ask about (g 0.54), even after a wrong guess. Other content does not benefit.' }
-  };
+  // ---------- pre-questions: commit a guess, reveal inside the matching idea ----------
   var guesses = {};
-  try { guesses = JSON.parse(sessionStorage.getItem('dd-guesses') || '{}'); } catch (e) {}
+  var key = 'dd-guesses:' + location.pathname;
+  try { guesses = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch (e) {}
   function renderReveal(q) {
-    var box = document.querySelector('[data-reveal="' + q + '"]');
+    var box = document.querySelector('.reveal[data-reveal="' + q + '"]');
     if (!box) return;
-    var g = guesses[q], a = answers[q];
-    var head = g ? (g === a.ok ? '<b>Your guess was right.</b> ' : '<b>You guessed differently.</b> ') : '<b>Guess ' + q.slice(1) + ':</b> ';
-    box.innerHTML = head + 'Answer: ' + a.text.toLowerCase() + '. ' + a.why;
+    if (!box.hasAttribute('data-answer')) box.setAttribute('data-answer', box.innerHTML);
+    var g = guesses[q], ok = box.getAttribute('data-ok');
+    var head = g ? (g === ok ? '<b>Your guess was right.</b> ' : '<b>You guessed differently.</b> ')
+                 : '<b>Guess ' + q.replace(/\D/g, '') + ':</b> ';
+    box.innerHTML = head + box.getAttribute('data-answer');
     box.hidden = false;
   }
-  document.querySelectorAll('.pq').forEach(function (pq) {
+  document.querySelectorAll('.pq[data-pq]').forEach(function (pq) {
     var q = pq.getAttribute('data-pq');
     pq.querySelectorAll('.opt').forEach(function (b) {
-      if (guesses[q] === b.getAttribute('data-v')) b.setAttribute('aria-pressed', 'true');
-      else b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-pressed', guesses[q] === b.getAttribute('data-v') ? 'true' : 'false');
       b.addEventListener('click', function () {
         guesses[q] = b.getAttribute('data-v');
         pq.querySelectorAll('.opt').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-        try { sessionStorage.setItem('dd-guesses', JSON.stringify(guesses)); } catch (e) {}
+        try { sessionStorage.setItem(key, JSON.stringify(guesses)); } catch (e) {}
         renderReveal(q);
       });
     });
     renderReveal(q);
   });
 
-  // --- stepper ---
-  var st = document.getElementById('stepper');
-  var steps = st.querySelectorAll('.st-step'), dots = st.querySelectorAll('.st-dot');
-  var prev = document.getElementById('st-prev'), next = document.getElementById('st-next'), all = document.getElementById('st-all');
-  var cur = 0, showAll = false;
-  function go(i) {
-    cur = Math.max(0, Math.min(steps.length - 1, i));
-    steps.forEach(function (s, k) { s.hidden = !showAll && k !== cur; });
-    dots.forEach(function (d, k) { if (k === cur && !showAll) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
-    prev.disabled = showAll || cur === 0; next.disabled = showAll || cur === steps.length - 1;
-  }
-  prev.addEventListener('click', function () { go(cur - 1); });
-  next.addEventListener('click', function () { go(cur + 1); });
-  dots.forEach(function (d) { d.addEventListener('click', function () { showAll = false; all.setAttribute('aria-pressed', 'false'); all.textContent = 'Show all'; st.classList.remove('all'); go(+d.getAttribute('data-go')); }); });
-  all.addEventListener('click', function () {
-    showAll = !showAll; all.setAttribute('aria-pressed', String(showAll)); all.textContent = showAll ? 'One at a time' : 'Show all';
-    st.classList.toggle('all', showAll); go(cur);
+  // ---------- step-through stories ----------
+  document.querySelectorAll('.stepper').forEach(function (st) {
+    var steps = st.querySelectorAll('.st-step'), dots = st.querySelectorAll('.st-dot');
+    var prev = st.querySelector('.st-prev'), next = st.querySelector('.st-next'), all = st.querySelector('.st-all');
+    var cur = 0, showAll = false;
+    if (!steps.length) return;
+    function go(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach(function (s, k) { s.hidden = !showAll && k !== cur; });
+      dots.forEach(function (d, k) { if (k === cur && !showAll) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+      if (prev) prev.disabled = showAll || cur === 0;
+      if (next) next.disabled = showAll || cur === steps.length - 1;
+    }
+    if (prev) prev.addEventListener('click', function () { go(cur - 1); });
+    if (next) next.addEventListener('click', function () { go(cur + 1); });
+    function setAll(v) {
+      showAll = v; st.classList.toggle('all', v);
+      if (all) { all.setAttribute('aria-pressed', String(v)); all.textContent = v ? 'One at a time' : 'Show all'; }
+    }
+    dots.forEach(function (d) { d.addEventListener('click', function () { setAll(false); go(+d.getAttribute('data-go')); }); });
+    if (all) all.addEventListener('click', function () { setAll(!showAll); go(cur); });
+    if (!st.hasAttribute('tabindex')) st.setAttribute('tabindex', '0');
+    st.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
+    st.addEventListener('keydown', function (e) {
+      if (e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1);
+    });
+    go(0);
   });
-  st.addEventListener('keydown', function (e) {
-    if (e.target.tagName === 'TEXTAREA') return;
-    if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1);
-  });
-  go(0);
 
-  // --- small-example animations: steps advance on Play / arrows, never autoplay ---
-  function rng(v, k) {
+  // ---------- step animations: the reader advances them, never autoplay ----------
+  function rng(v, k) {           // "a" = from step a on, "a-b" = steps a up to b-1
     if (v == null) return null;
     var p = v.split('-'), a = +p[0], b = p.length > 1 ? +p[1] : Infinity;
     return k >= a && k < b;
@@ -1164,6 +1177,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
     var caps = fig.querySelectorAll('.anim-cap li'), last = caps.length - 1, k = 0, timer = null;
     var back = fig.querySelector('[data-a="back"]'), next = fig.querySelector('[data-a="next"]'),
         play = fig.querySelector('[data-a="play"]'), num = fig.querySelector('.anim-n');
+    if (last < 0 || !back || !next || !play) return;
     function set(i) {
       k = Math.max(0, Math.min(last, i));
       fig.querySelectorAll('[data-show]').forEach(function (el) { el.classList.toggle('off', !rng(el.getAttribute('data-show'), k)); });
@@ -1176,7 +1190,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
         el.style.transform = 'translate(' + xy[0] + 'px,' + xy[1] + 'px)';
       });
       caps.forEach(function (li, j) { li.hidden = j !== k; });
-      num.textContent = 'step ' + (k + 1) + ' of ' + (last + 1);
+      if (num) num.textContent = 'step ' + (k + 1) + ' of ' + (last + 1);
       back.disabled = k === 0; next.disabled = k === last;
       if (!timer) play.textContent = k === last ? 'Replay' : 'Play';
     }
@@ -1193,7 +1207,8 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
       if (e.key === 'ArrowRight') { if (timer) stop(); set(k + 1); }
       else if (e.key === 'ArrowLeft') { if (timer) stop(); set(k - 1); }
     });
-    fig.classList.add('anim-init'); set(0); requestAnimationFrame(function () { requestAnimationFrame(function () { fig.classList.remove('anim-init'); }); });
+    fig.classList.add('anim-init'); set(0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { fig.classList.remove('anim-init'); }); });
   });
 })();
 
@@ -1501,11 +1516,7 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
       else if (e.key === 'End' && next) { e.preventDefault(); while (!next.disabled && n++ < 20) next.click(); }
     });
   });
-  var stepper = document.getElementById('stepper');
-  if (stepper && !stepper.hasAttribute('tabindex')) {
-    stepper.setAttribute('tabindex', '0');
-    stepper.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
-  }
+  // the story stepper gets its focus and keys in page.js
 
   // ---------- global shortcuts ----------
   document.addEventListener('keydown', function (e) {
@@ -1526,3 +1537,5 @@ dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
 })();
 
 </script>
+</body>
+</html>

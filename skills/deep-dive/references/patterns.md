@@ -93,7 +93,7 @@ toggle for skimmers and print. Render step 1 at rest so the page is complete wit
 
 ## Commit-then-reveal question (retrieval practice, feedback, spacing)
 
-The behaviour lives in `assets/check.js` (part of `house.JS`); the page only writes the
+The behaviour lives in `assets/check.js` (added by `scripts/build.py`); the page only writes the
 markup:
 
 ```html
@@ -137,7 +137,7 @@ Nothing is sent anywhere.
 
 ## Keyboard (house `nav.js`)
 
-Every page gets these from `house.JS`; the page markup needs nothing extra.
+Every page gets these from the build (`assets/nav.js`); the page markup needs nothing extra.
 
 - Shortcuts: `j`/`k` (or `]`/`[`) next/previous sheet, `1`-`9` section as numbered in the
   rail, `t` top, `e` open/close all reference parts, `d` theme, `?` the list (a modal

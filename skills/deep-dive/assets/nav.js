@@ -110,11 +110,7 @@
       else if (e.key === 'End' && next) { e.preventDefault(); while (!next.disabled && n++ < 20) next.click(); }
     });
   });
-  var stepper = document.getElementById('stepper');
-  if (stepper && !stepper.hasAttribute('tabindex')) {
-    stepper.setAttribute('tabindex', '0');
-    stepper.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
-  }
+  // the story stepper gets its focus and keys in page.js
 
   // ---------- global shortcuts ----------
   document.addEventListener('keydown', function (e) {

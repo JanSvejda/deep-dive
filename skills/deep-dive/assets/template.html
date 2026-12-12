@@ -1,0 +1,146 @@
+<title>Topic: short title</title>
+<!--
+  Page source for scripts/build.py: copy this file, replace every placeholder, keep the markup
+  shapes. `python3 scripts/build.py source.html page.html` adds the fonts, the stylesheet, the
+  section menu (from the <section>s), the row of ideas (from the idea blocks) and the scripts.
+  Do not add <style> or <script>: the house style and assets/page.js cover everything below.
+  Full example: docs/src/ in the skill's repository. Components: references/patterns.md.
+  Idea classes i1-i4 set the idea colour (var(--c), var(--c-soft)); i0 is "the whole picture".
+-->
+
+<header>
+  <h1>Short title in sentence case</h1>
+  <p class="bluf">One-sentence bottom line: what the reader must take away.</p>
+  <div class="goals-wrap">
+    <p class="goals-lead">After about ten minutes you can:</p>
+    <ul class="goals">
+      <li>first thing the reader can do afterwards,</li>
+      <li>second thing.</li>
+    </ul>
+  </div>
+</header>
+
+<section id="guess" data-time="1 min">
+  <h2>Three guesses</h2>
+  <p>Pick an answer before reading on, even if you have no idea. Each answer is revealed in the idea it belongs to.</p>
+  <div class="pq-list">
+    <div class="pq" data-pq="q1">
+      <div class="pq-q">1. A question about idea 1, answerable after reading it.</div>
+      <div class="opts">
+        <button class="opt" data-v="a">Option of similar length</button>
+        <button class="opt" data-v="b">Option of similar length</button>
+        <button class="opt" data-v="c">Option of similar length</button>
+      </div>
+    </div>
+  </div>
+  <p class="pq-note">Your guesses stay in this browser tab only.</p>
+</section>
+
+<section id="picture" data-rail="The whole picture" data-time="1 min">
+  <h2>Topic label for the overview</h2>
+  <figure class="overview">
+    <!-- one SVG at one zoom level, idea numbers marked on the parts they concern.
+         Optional: a second, taller layout for phones in <div class="narrow-only">. -->
+    <div class="wide-only"><svg viewBox="0 0 640 300" role="img" aria-label="What the picture shows, in one sentence">
+      <g style="font: 12px var(--font-body); fill: var(--ink)">
+        <rect x="20" y="20" width="160" height="40" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="36" y="45" style="font-weight:600">Part</text>
+        <text x="164" y="46" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+      </g></svg></div>
+  </figure>
+  <figcaption>One or two sentences that tie the picture to the ideas.</figcaption>
+  <dl class="why">
+    <dt>term</dt><dd>one-line definition, in the product's words</dd>
+  </dl>
+</section>
+
+<section id="ideas" data-time="4 min">
+  <h2>Four ideas</h2>
+  <p>One sentence on what the ideas have in common.</p>
+
+  <article class="idea-block i1" id="idea1" data-name="Short idea name">
+    <h3><span class="idea-no" aria-hidden="true">1</span>Short idea name</h3>
+    <figure class="anim" aria-label="Small example: what it shows">
+      <div class="anim-head">
+        <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+      <div class="anim-stage"><svg viewBox="0 0 440 160" role="img" aria-label="Small example: what it shows"><g style="font: 12px var(--font-body); fill: var(--ink)">
+        <!-- data-show="2": visible from step 2 (steps count from 0); data-show="1-3": steps 1 and 2;
+             data-hot / data-dim: highlighted / faded in that range; class="mv" data-move="0:0,0 2:120,0": slides -->
+        <g data-hot="0-1"><rect x="8" y="40" width="120" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="68" y="60" text-anchor="middle">first thing</text></g>
+        <g data-show="1"><rect x="200" y="40" width="120" height="30" rx="6" fill="var(--c-soft)" stroke="var(--c)"/><text x="260" y="60" text-anchor="middle">result</text></g>
+      </g></svg></div>
+      <ol class="anim-cap" aria-live="polite">
+        <li>Caption for step 0: what the reader sees.</li>
+        <li>Caption for step 1: the one thing that changed.</li>
+      </ol>
+    </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>Today X, which hurts because Y.</dd>
+      <dt>Mechanism</dt><dd>Now Z, so W. Rejected alternative and why, in one line.</dd>
+      <dt>Number</dt><dd><span class="big">2-4 s → 40 ms</span> with a comparison the reader feels.</dd>
+    </dl>
+    <!-- answer to the matching guess; page.js adds "Your guess was right." or "You guessed differently." -->
+    <div class="reveal" data-reveal="q1" data-ok="b">Answer: the right option. Why, in one sentence.</div>
+  </article>
+</section>
+
+<section id="story" data-rail="One run" data-time="2 min">
+  <h2>The running example, end to end</h2>
+  <div class="stepper">
+    <div class="st-head">
+      <div class="st-dots" role="group" aria-label="Steps">
+        <button class="st-dot i1" data-go="0" aria-current="step" aria-label="Step 1">1</button>
+        <button class="st-dot i2" data-go="1" aria-label="Step 2">2</button>
+      </div>
+      <div class="st-btns">
+        <button class="st-btn st-prev" disabled>Back</button>
+        <button class="st-btn st-next">Next</button>
+        <button class="st-btn st-all" aria-pressed="false">Show all</button>
+      </div>
+    </div>
+    <div class="st-step i1" data-step="0">
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Short idea name</span>What happens first</h3>
+      <p>The running example at this step.</p>
+    </div>
+    <div class="st-step i2" data-step="1" hidden>
+      <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: Other idea</span>What happens next</h3>
+      <p>The running example at this step.</p>
+    </div>
+  </div>
+</section>
+
+<section id="check" data-time="2 min">
+  <h2>Check yourself</h2>
+  <p>Situations the page has not shown. Answer from memory; each feedback points back to its idea.</p>
+  <div class="cq-list">
+    <div class="cq" data-ok="b" data-idea="1">
+      <div class="pq-q">A new situation where the reader has to apply idea 1.</div>
+      <div class="opts"><button class="opt" data-v="a">Option of similar length</button><button class="opt" data-v="b">Option of similar length</button><button class="opt" data-v="c">Option of similar length</button></div>
+      <div class="cq-fb" hidden>Why b is right. <p class="why-not" data-v="a" hidden>Why a is wrong.</p><p class="why-not" data-v="c" hidden>Why c is wrong.</p><a href="#idea1">Idea 1</a></div>
+    </div>
+  </div>
+  <p class="score" id="score" hidden></p>
+  <div class="selfx">
+    <label class="pq-q" for="selfx-a">Explain idea 1 to a colleague who has not read this page, in one or two sentences, without scrolling up.</label>
+    <textarea id="selfx-a" placeholder="Write it from memory, then compare."></textarea>
+    <details><summary>Compare with a model answer</summary><p>Model answer.</p></details>
+  </div>
+</section>
+
+<section id="recap">
+  <h2>Recap</h2>
+  <figure class="overview"><!-- the same overview SVG as at the top --></figure>
+  <ul class="recap-lines">
+    <li class="i1"><span class="itag"><span class="n">1</span>Short idea name</span><span>The idea in one line.</span></li>
+  </ul>
+</section>
+
+<section id="reference" data-time="as needed">
+  <h2>Reference</h2>
+  <p>Open only what you need.</p>
+  <div class="ref-list">
+    <details class="ref i1"><summary><span class="itag"><span class="n">1</span>Short idea name</span><span>Topic label</span></summary>
+      <div class="ref-body"><p>Schemas, commands, tables of numbers.</p></div>
+    </details>
+  </div>
+</section>

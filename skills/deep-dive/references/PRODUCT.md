@@ -6,7 +6,7 @@ web
 
 ## Stack
 
-Static HTML, CSS and vanilla JavaScript, published as one self-contained file (inline CSS/JS, Google Fonts only), for example as a claude.ai artifact or on any static host. Pages are assembled by a small Python build script per page.
+Static HTML, CSS and vanilla JavaScript, published as one self-contained file (inline CSS/JS, Google Fonts only), opened as a file, put on any static host, or published as an artifact. `scripts/build.py` assembles each page from a source written like `assets/template.html`.
 
 ## Users
 
@@ -14,7 +14,7 @@ Engineers on a software team. They open a page link shared in chat or a pull req
 
 ## Product Purpose
 
-The deep-dive skill turns dense technical material into one explainer page that a colleague understands in about ten minutes and still remembers a week later. Success: the reader can state the 3-5 core ideas, apply them to a new situation, and find the technical detail when needed.
+The deep-dive skill turns dense technical material into one explainer page, designed so that a colleague understands it in about ten minutes and still remembers it a week later. Success: the reader can state the 3-5 core ideas, apply them to a new situation, and find the technical detail when needed.
 
 ## Positioning
 
@@ -22,7 +22,7 @@ Built on learning research (cognitive load, multimedia learning, retrieval pract
 
 ## Operating Context
 
-Read in a browser or the claude.ai artifact viewer. Light is the primary look (positive polarity reads more accurately); dark stays available. Content comes from design docs, code and specs of the reader's own product.
+Read in a browser. Light is the primary look (positive polarity reads more accurately); dark stays available. Content comes from design docs, code and specs of the reader's own product.
 
 ## Capabilities and Constraints
 

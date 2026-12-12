@@ -5,7 +5,7 @@
     {
       "name": "deep-dive",
       "source": "./",
-      "description": "Turn architecture docs, specs and RFCs into explainer pages engineers understand in ten minutes and remember a week later."
+      "description": "Turn architecture docs, specs and RFCs into explainer pages built on learning research, aimed at understanding in ten minutes and recall a week later."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # deep-dive
 
-An agent skill that turns a technical explanation - an architecture, a spec, a design doc, an RFC, an incident analysis - into one explainer page that an engineer understands in about ten minutes and still remembers a week later.
+An agent skill that turns a technical explanation - an architecture, a spec, a design doc, an RFC, an incident analysis - into one explainer page. The goal: an engineer understands it in about ten minutes and still remembers it a week later. The rules are built on learning research; whether a given page reaches that goal is not measured.
 
 <!-- Add a GIF of a step animation and a screenshot of the example page here. -->
 
@@ -41,7 +41,7 @@ or copy `skills/deep-dive/` into the agent's skills folder (for Claude Code: `~/
 /deep-dive path/to/design-doc.md
 ```
 
-The output is a single self-contained HTML page. In Claude it is published as an artifact; elsewhere it is a file you can open or host. Optional companion skills (`artifact-diagramming`, `dataviz`) are used when available.
+The output is a single self-contained HTML file (`scripts/build.py` assembles it from a page source) that opens in any browser, no account needed. Where the agent can publish pages, such as Claude artifacts, it publishes it. Optional companion skills (`artifact-diagramming`, `dataviz`) are used when available.
 
 ## Layout
 
@@ -52,9 +52,11 @@ skills/deep-dive/
   references/patterns.md    page components
   references/text-pass.md   writing pass
   references/DESIGN.md      the house style
-  assets/                   house style (CSS, JS, Python helper)
+  assets/template.html      page source to start from
+  assets/                   house style (CSS, JS)
+  scripts/build.py          source -> one self-contained HTML page
   scripts/svg-lint.sh       diagram geometry lint
-docs/index.html             example page (GitHub Pages)
+docs/                       example pages (GitHub Pages), sources in docs/src/
 ```
 
 ## License

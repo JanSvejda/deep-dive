@@ -1,0 +1,662 @@
+<title>Deep-dive Skill</title>
+
+<header>
+  <h1>The deep‑dive skill</h1>
+  <p class="bluf"><code>/deep-dive</code> turns an architecture, a design doc or a spec into one explainer page, designed so that a colleague understands it in about ten minutes and still remembers it a week later. It cuts the content to 3-5 ideas with one colour each, keeps the product's own words, shows every idea on a small example first, and asks the reader questions before and after.</p>
+  <div class="goals-wrap">
+    <p class="goals-lead">After about ten minutes you can:</p>
+    <ul class="goals">
+      <li>decide when <code>/deep-dive</code> is worth running and what to give it,</li>
+      <li>recognise the parts of a page it produces and what each part is for,</li>
+      <li>review its output: spot an invented term, a missing small example or a quiz question that only tests recall,</li>
+      <li>say which research the rules rest on and how strong it is.</li>
+    </ul>
+  </div>
+  
+</header>
+
+<section id="guess" data-time="1 min">
+  <h2>Three guesses</h2>
+  <p>Pick an answer before reading on, even if you have no idea. Each answer is revealed in the idea it belongs to.</p>
+  <div class="pq-list">
+    <div class="pq" data-pq="q1">
+      <div class="pq-q">1. A design doc makes twelve important points. How many core ideas does the page built from it show?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">All twelve, each in its own block</button>
+        <button class="opt" data-v="b">Three to five, the rest in a reference</button>
+        <button class="opt" data-v="c">One, as a single summary sentence</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q2">
+      <div class="pq-q">2. The code says "queue". A draft says "inbox" because it reads more easily. What does the skill do?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">Keeps "inbox" and explains it once</button>
+        <button class="opt" data-v="b">Replaces it with "queue" everywhere</button>
+        <button class="opt" data-v="c">Uses both words, alternating them</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q3">
+      <div class="pq-q">3. A reader guesses the answer to a question before reading about it, and guesses wrong. What does that do?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">They learn that content better</button>
+        <button class="opt" data-v="b">It makes no measurable difference</button>
+        <button class="opt" data-v="c">The wrong guess sticks and misleads</button>
+      </div>
+    </div>
+  </div>
+  <p class="pq-note">Your guesses stay in this browser tab only.</p>
+</section>
+
+<section id="picture" data-rail="The whole picture" data-time="1 min">
+  <h2>Layers of a deep-dive page</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 640 408" role="img" aria-label="Layers of a deep-dive page from top to bottom: headline, three guesses, whole picture, idea blocks, story, check yourself, recap and the collapsed reference. Idea 1 marks the picture, the idea blocks and the recap; idea 2 spans every layer; idea 3 marks the small example in each idea block; idea 4 marks the guesses, the check and the recap.">
+<g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="20" y="8" width="440" height="34" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="29.0" style="font-weight:600">Headline: title, bottom line, goals</text>
+<text x="372" y="29.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">30 s</text>
+<rect x="20" y="50" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="69.0" style="font-weight:600">Three guesses</text>
+<text x="372" y="69.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">1 min</text>
+<text x="440" y="70.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="20" y="88" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="107.0" style="font-weight:600">Whole picture + term strip</text>
+<text x="372" y="107.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">1 min</text>
+<text x="410" y="108.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="20" y="126" width="440" height="118" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="145" style="font-weight:600">Idea blocks, one per idea</text>
+<text x="372" y="145" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">5 min</text>
+<text x="410" y="146" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="20" y="252" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="271.0" style="font-weight:600">Story: one running example, step by step</text>
+<text x="372" y="271.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">3 min</text>
+<rect x="20" y="290" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="309.0" style="font-weight:600">Check yourself + explain it</text>
+<text x="372" y="309.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">2 min</text>
+<text x="440" y="310.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="20" y="328" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="347.0" style="font-weight:600">Recap: the same picture again</text>
+<text x="410" y="348.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="440" y="348.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="20" y="366" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="5 4"/>
+<text x="34" y="385.0" style="font-weight:600">Reference, collapsed</text>
+<text x="372" y="385.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">as needed</text>
+<rect x="36" y="158" width="128" height="78" rx="0" fill="var(--bg)" stroke="var(--line)"/><rect x="36" y="158" width="128" height="1.5" fill="var(--i1)"/><text x="46" y="175" style="font:600 10px var(--font-ui);fill:var(--muted)">Idea 1</text><path d="M46,188 L52,192 L46,196" fill="none" stroke="var(--ink)"/><text x="58" y="196" style="font-size:11px">small example</text><text x="46" y="212" style="font-size:11px">today / new</text><text x="46" y="228" style="font-size:11px">why, one number</text>
+<rect x="178" y="158" width="128" height="78" rx="0" fill="var(--bg)" stroke="var(--line)"/><rect x="178" y="158" width="128" height="1.5" fill="var(--i1)"/><text x="188" y="175" style="font:600 10px var(--font-ui);fill:var(--muted)">Idea 2</text><path d="M188,188 L194,192 L188,196" fill="none" stroke="var(--ink)"/><text x="200" y="196" style="font-size:11px">small example</text><text x="188" y="212" style="font-size:11px">today / new</text><text x="188" y="228" style="font-size:11px">why, one number</text>
+<rect x="320" y="158" width="128" height="78" rx="0" fill="var(--bg)" stroke="var(--line)"/><rect x="320" y="158" width="128" height="1.5" fill="var(--i1)"/><text x="330" y="175" style="font:600 10px var(--font-ui);fill:var(--muted)">Idea 3 to 5</text><path d="M330,188 L336,192 L330,196" fill="none" stroke="var(--ink)"/><text x="342" y="196" style="font-size:11px">small example</text><text x="330" y="212" style="font-size:11px">today / new</text><text x="330" y="228" style="font-size:11px">why, one number</text>
+<text x="150" y="196" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<path d="M478,8 h8 v388 h-8" fill="none" stroke="var(--i2)" stroke-width="2"/>
+<text x="498" y="207" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="516" y="190" style="font-size:12px;fill:var(--i2);font-weight:600">every word from</text>
+<text x="516" y="207" style="font-size:12px;fill:var(--i2);font-weight:600">the product's</text>
+<text x="516" y="224" style="font-size:12px;fill:var(--i2);font-weight:600">vocabulary list</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 384" role="img" aria-label="Layers of a deep-dive page, top to bottom, with the ideas that mark each layer.">
+<g style="font: 13px var(--font-body); fill: var(--ink)">
+<rect x="4" y="4" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="70" y="24" style="font-weight:600">Headline: title, bottom line, goals</text>
+<rect x="4" y="44" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="46" y="65" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="70" y="64" style="font-weight:600">Three guesses</text>
+<rect x="4" y="84" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="22" y="105" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="70" y="104" style="font-weight:600">Whole picture + term strip</text>
+<rect x="4" y="124" width="352" height="48" fill="var(--surface)" stroke="var(--line)"/>
+<text x="22" y="145" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="46" y="145" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<text x="70" y="144" style="font-weight:600">Idea blocks, one per idea</text>
+<text x="70" y="162" style="font-size:12px;fill:var(--muted)">small example, today / new, why</text>
+<rect x="4" y="180" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="70" y="200" style="font-weight:600">Story: one example, step by step</text>
+<rect x="4" y="220" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="46" y="241" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="70" y="240" style="font-weight:600">Check yourself + explain it</text>
+<rect x="4" y="260" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="22" y="281" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="46" y="281" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="70" y="280" style="font-weight:600">Recap: the same picture again</text>
+<rect x="4" y="300" width="352" height="32" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="5 4"/>
+<text x="70" y="320" style="font-weight:600">Reference, collapsed</text>
+<line x1="4" y1="342" x2="356" y2="342" stroke="var(--i2)" stroke-width="1.5"/>
+<text x="22" y="371" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="44" y="370" style="font-size:13px;font-weight:600;fill:var(--i2)">every word from the product's vocabulary list</text>
+</g></svg></div>
+  </figure>
+  <figcaption>Each number is one idea of the skill and keeps its colour on this whole page. The term strip is a short list like the one below. The reader can stop after any layer; the reference at the bottom is collapsed.</figcaption>
+  <dl class="why">
+    <dt>Skill</dt><dd>a folder with a <code>SKILL.md</code> that Claude Code loads when you type <code>/deep-dive</code>; this one lives in <code>skills/deep-dive/</code> of this repository.</dd>
+    <dt>Page</dt><dd>one self-contained HTML file, the default output of the skill; it opens in any browser and can be published as an artifact.</dd>
+    <dt>Reader model</dt><dd>three lines written before anything else: who reads, what they must be able to do afterwards, how much time they have.</dd>
+    <dt>Small example</dt><dd>toy data small enough to hold in your head (three cases, two teams, one user), shown before the real scale.</dd>
+    <dt>Step animation</dt><dd>a diagram that changes one thing per step while the reader presses Play or Next; never plays on its own.</dd>
+    <dt>Cold-reader test</dt><dd>a subagent that sees only the finished page text and answers its quiz; wrong answers mark what to rework.</dd>
+  </dl>
+</section>
+
+<section id="ideas" data-time="4 min">
+  <h2>Four ideas</h2>
+  <p>Each idea fixes one way a wall of text fails its reader.</p>
+
+  <article class="idea-block i1" id="idea1">
+    <h3><span class="idea-no" aria-hidden="true">1</span>Few ideas</h3>
+    <figure class="anim" aria-label="Small example: nine facts of a design doc grouped into three ideas">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 208" role="img" aria-label="Small example: nine facts of a design doc grouped into three ideas"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="8" y="14" text-anchor="start" style="font:600 11px var(--font-ui);fill:var(--muted)">Design doc: nine facts</text>
+<g data-show="2"><text x="12" y="40" text-anchor="start" style="font-size:12px;font-weight:600;fill:var(--c)">Safe payments</text></g>
+<g class="mv" data-move="0:144,0 1:0,0"><g data-hot="2"><g><rect x="8" y="52" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="11" y="55" width="130" height="20" rx="3"/><text x="76.0" y="69.0" text-anchor="middle" style="font-size:11px">idempotency key</text></g></g></g>
+<g class="mv" data-move="0:0,32 1:0,0"><g data-hot="2"><g><rect x="8" y="84" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="11" y="87" width="130" height="20" rx="3"/><text x="76.0" y="101.0" text-anchor="middle" style="font-size:11px">retry is safe</text></g></g></g>
+<g class="mv" data-move="0:288,-32 1:0,0"><g data-hot="2"><g><rect x="8" y="116" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="11" y="119" width="130" height="20" rx="3"/><text x="76.0" y="133.0" text-anchor="middle" style="font-size:11px">one charge per key</text></g></g></g>
+<g data-show="2"><text x="156" y="40" text-anchor="start" style="font-size:12px;font-weight:600;fill:var(--c)">Stock holds</text></g>
+<g class="mv" data-move="0:144,0 1:0,0"><g data-hot="2"><g><rect x="152" y="52" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="155" y="55" width="130" height="20" rx="3"/><text x="220.0" y="69.0" text-anchor="middle" style="font-size:11px">hold on add</text></g></g></g>
+<g class="mv" data-move="0:144,32 1:0,0"><g data-hot="2"><g><rect x="152" y="84" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="155" y="87" width="130" height="20" rx="3"/><text x="220.0" y="101.0" text-anchor="middle" style="font-size:11px">expires in 15 min</text></g></g></g>
+<g class="mv" data-move="0:-144,-32 1:0,0"><g data-hot="2"><g><rect x="152" y="116" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="155" y="119" width="130" height="20" rx="3"/><text x="220.0" y="133.0" text-anchor="middle" style="font-size:11px">released on cancel</text></g></g></g>
+<g data-show="2"><text x="300" y="40" text-anchor="start" style="font-size:12px;font-weight:600;fill:var(--c)">Order events</text></g>
+<g class="mv" data-move="0:-144,32 1:0,0"><g data-hot="2"><g><rect x="296" y="52" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="299" y="55" width="130" height="20" rx="3"/><text x="364.0" y="69.0" text-anchor="middle" style="font-size:11px">outbox table</text></g></g></g>
+<g class="mv" data-move="0:-288,-32 1:0,0"><g data-hot="2"><g><rect x="296" y="84" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="299" y="87" width="130" height="20" rx="3"/><text x="364.0" y="101.0" text-anchor="middle" style="font-size:11px">relay</text></g></g></g>
+<g class="mv" data-move="0:-144,0 1:0,0"><g data-hot="2"><g><rect x="296" y="116" width="136" height="26" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="299" y="119" width="130" height="20" rx="3"/><text x="364.0" y="133.0" text-anchor="middle" style="font-size:11px">retry until confirmed</text></g></g></g>
+<text x="8" y="170" text-anchor="start" style="font:600 11px var(--font-ui);fill:var(--muted)" data-show="3">Same number, name and colour in:</text>
+<g data-show="3"><rect x="8" y="178" width="100" height="22" rx="11" fill="var(--c-soft)" stroke="var(--c)"/><text x="58" y="193" text-anchor="middle" style="font-size:11px;fill:var(--c)">overview</text></g>
+<g data-show="3"><rect x="116" y="178" width="100" height="22" rx="11" fill="var(--c-soft)" stroke="var(--c)"/><text x="166" y="193" text-anchor="middle" style="font-size:11px;fill:var(--c)">story</text></g>
+<g data-show="3"><rect x="224" y="178" width="100" height="22" rx="11" fill="var(--c-soft)" stroke="var(--c)"/><text x="274" y="193" text-anchor="middle" style="font-size:11px;fill:var(--c)">quiz</text></g>
+<g data-show="3"><rect x="332" y="178" width="100" height="22" rx="11" fill="var(--c-soft)" stroke="var(--c)"/><text x="382" y="193" text-anchor="middle" style="font-size:11px;fill:var(--c)">reference</text></g>
+    </g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>A checkout design doc, reduced to nine facts. Side by side and in equal weight, nothing tells you which belong together.</li>
+      <li>Facts that answer the same problem move together. Three groups remain.</li>
+      <li>Each group becomes an idea with a short name. On the real page each idea also gets a number and its own colour.</li>
+      <li>The number, name and colour come back in every section, so the reader connects them without rereading.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>A reader holds about four new things at once. Fifteen points of equal weight are more than that, so the reader cannot tell which ones matter.</dd>
+      <dt>Mechanism</dt><dd>Group the content into 3-5 ideas, each as problem → mechanism → consequence with its reason and the rejected alternative. The number, name and colour repeat in every section. What serves no reading goal goes into the collapsed reference.</dd>
+      <dt>Evidence</dt><dd>Signalling, meaning cues such as numbers and colours that mark the structure: <span class="big">g 0.53</span> for remembering, 0.33 for applying it to new problems. Interesting but irrelevant extras measurably hurt learning (58 studies).</dd>
+    </dl>
+    <div class="reveal" data-reveal="q1" data-ok="b">Answer: three to five, the rest in a reference. A reader holds about four new things at once. Points that serve no reading goal go into the collapsed reference.</div>
+  </article>
+
+  <article class="idea-block i2" id="idea2">
+    <h3><span class="idea-no" aria-hidden="true">2</span>Product words</h3>
+    <figure class="anim" aria-label="Small example: the word inbox is replaced by the product term queue">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 222" role="img" aria-label="Small example: the word inbox is replaced by the product term queue"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="10" y="14" text-anchor="start" style="font:600 11px var(--font-ui);fill:var(--muted)">Draft heading</text>
+<g><rect x="10" y="20" width="420" height="32" fill="var(--surface)" stroke="var(--line)"/><text x="181" y="41" text-anchor="end" style="font-size:12.5px;font-weight:600">A new order waits in the</text><text x="186" y="41" style="font-size:12.5px;font-weight:700;fill:var(--ink)">inbox</text><text x="229.0" y="41" style="font-size:12.5px;font-weight:600">of its team</text></g>
+<line x1="185.0" y1="44" x2="225.0" y2="44" stroke="var(--warn)" stroke-width="1.5" data-show="2"/>
+<line x1="185.0" y1="47" x2="225.0" y2="47" stroke="var(--warn)" stroke-width="1.5" data-show="2"/>
+<text x="205.0" y="68" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--warn)" data-show="2">not on the list</text>
+<rect class="ghost" x="10" y="78" width="420" height="70" data-show="0-1"/>
+<g data-show="1"><rect x="10" y="78" width="420" height="70" fill="var(--surface)" stroke="var(--c)"/>
+<text x="20" y="95" text-anchor="start" style="font:600 11px var(--font-ui);fill:var(--c)">Product vocabulary (from source and code)</text>
+<text x="20" y="113" style="font:11px var(--font-mono)">queue</text><text x="250" y="113" style="font-size:11px;fill:var(--muted)">code, API, UI label</text>
+<text x="20" y="128" style="font:11px var(--font-mono)">order_queue</text><text x="250" y="128" style="font-size:11px;fill:var(--muted)">database table</text>
+<text x="20" y="143" style="font:11px var(--font-mono)">queueId</text><text x="250" y="143" style="font-size:11px;fill:var(--muted)">API field</text>
+</g>
+<rect class="ghost" x="10" y="162" width="420" height="32" data-show="0-3"/>
+<g data-show="3"><rect x="10" y="162" width="420" height="32" fill="var(--surface)" stroke="var(--line)"/><text x="181" y="183" text-anchor="end" style="font-size:12.5px;font-weight:600">A new order waits in the</text><text x="186" y="183" style="font-size:12.5px;font-weight:700;fill:var(--c)">queue</text><text x="229.0" y="183" style="font-size:12.5px;font-weight:600">of its team</text></g>
+<text x="205.0" y="214" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--c)" data-show="3">one word per concept</text>
+    </g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>A draft heading. "Inbox" reads easily, so it slipped in.</li>
+      <li>Before writing, the skill lists the terms the product already uses, with where each comes from.</li>
+      <li>"Inbox" is not on the list. A reader who knows "queue" would wonder whether an inbox is something else.</li>
+      <li>The heading uses "queue", like the code, the API and the UI. Headings, diagrams, story and quiz all follow the list.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>A second word for one concept makes the reader look for a second concept. Friendlier words written for the reader creep into headings, diagrams and quizzes.</dd>
+      <dt>Mechanism</dt><dd>Before writing, the skill lists the terms in the source, code, feature flags, API and wiki. Only those may name things. An analogy is allowed only in a mapping table, and is dropped when the product term is already a picture (queue, path, revision).</dd>
+      <dt>Source</dt><dd><span class="big">1 word per concept</span>. From review of the first test page, which swapped a product term for a friendlier word, and from notation theory (Moody 2009, not measured).</dd>
+    </dl>
+    <div class="reveal" data-reveal="q2" data-ok="b">Answer: it replaces it with "queue" everywhere. Only terms on the product vocabulary list may name things; a second word makes readers look for a second concept.</div>
+  </article>
+
+  <article class="idea-block i3" id="idea3">
+    <h3><span class="idea-no" aria-hidden="true">3</span>Small example first</h3>
+    <figure class="anim" aria-label="Small example: the same rule as text, then on three cases, two teams and one user">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 218" role="img" aria-label="Small example: the same rule as text, then on three cases, two teams and one user"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<g data-dim="1"><rect x="10" y="6" width="420" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="20" y="24" style="font-size:11.5px">Rule: a user may read a case if the case is assigned to a team</text><text x="20" y="40" style="font-size:11.5px">that has the user as a member.</text></g>
+<rect class="ghost" x="10" y="62" width="420" height="132" data-show="0-1"/>
+<g data-show="1"><g class="edge" data-hot="3"><line x1="84" y1="87" x2="143.0" y2="91.5" stroke="var(--muted)" stroke-width="1.5"/><path d="M150,92 L143.3,87.5 L142.7,95.5 z" fill="var(--muted)"/><text x="117" y="80" text-anchor="middle" style="font-size:11px;fill:var(--muted)">assigned to</text></g><g class="edge" data-hot="3"><line x1="84" y1="129" x2="143.5" y2="106.5" stroke="var(--muted)" stroke-width="1.5"/><path d="M150,104 L142.0,102.7 L144.9,110.2 z" fill="var(--muted)"/></g><g class="edge"><line x1="84" y1="171" x2="143.0" y2="166.5" stroke="var(--muted)" stroke-width="1.5"/><path d="M150,166 L142.7,162.5 L143.3,170.5 z" fill="var(--muted)"/></g><g class="edge" data-hot="2"><line x1="250" y1="98" x2="323.0" y2="98.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M330,98 L323.0,94.0 L323.0,102.0 z" fill="var(--muted)"/><text x="290" y="90" text-anchor="middle" style="font-size:11px;fill:var(--muted)">has member</text></g><g class="edge"><line x1="250" y1="166" x2="323.0" y2="166.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M330,166 L323.0,162.0 L323.0,170.0 z" fill="var(--muted)"/></g><g data-hot="3"><g><rect x="20" y="72" width="64" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="23" y="75" width="58" height="24" rx="3"/><text x="52.0" y="91.0" text-anchor="middle" style="font-size:12px">case 41</text></g></g><g data-hot="3"><g><rect x="20" y="114" width="64" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="23" y="117" width="58" height="24" rx="3"/><text x="52.0" y="133.0" text-anchor="middle" style="font-size:12px">case 43</text></g></g><g data-dim="3"><g><rect x="20" y="156" width="64" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="23" y="159" width="58" height="24" rx="3"/><text x="52.0" y="175.0" text-anchor="middle" style="font-size:12px">case 42</text></g></g><g data-hot="2"><g><rect x="150" y="82" width="100" height="32" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="153" y="85" width="94" height="26" rx="3"/><text x="200.0" y="102.0" text-anchor="middle" style="font-size:12px">Frontoffice</text></g></g><g><rect x="150" y="150" width="100" height="32" rx="6" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="153" y="153" width="94" height="26" rx="3"/><text x="200.0" y="170.0" text-anchor="middle" style="font-size:12px">Backoffice</text></g><g data-hot="1"><g><rect x="330" y="82" width="84" height="32" rx="16" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="333" y="85" width="78" height="26" rx="13"/><text x="372.0" y="102.0" text-anchor="middle" style="font-size:12px">Alex</text></g></g><g><rect x="330" y="150" width="84" height="32" rx="16" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="333" y="153" width="78" height="26" rx="13"/><text x="372.0" y="170.0" text-anchor="middle" style="font-size:12px">Bea</text></g></g>
+<text x="220" y="210" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--c)" data-show="4">then one sentence: how many cases a real user reaches</text>
+    </g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>Most docs state the rule like this. It is correct but hard to picture.</li>
+      <li>The same rule on toy data: three cases, two teams, Alex. The path is case → team → member.</li>
+      <li>Alex is a member of Frontoffice.</li>
+      <li>Next hop: Frontoffice has cases 41 and 43. Case 42 has no path to Alex and fades.</li>
+      <li>Then one sentence links it to the real scale: how many cases a real user reaches this way, and how long that takes.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>Most docs open with the general rule and real-scale numbers. The reader has nothing to attach them to.</dd>
+      <dt>Mechanism</dt><dd>Toy data (3-4 rows, 2 teams, 1 user) shown as a step animation: one change and one caption per step, driven by the reader. One sentence then links it to the real scale. Today and new appear side by side in the same layout.</dd>
+      <dt>Evidence</dt><dd>Worked examples <span class="big">g 0.48</span>, contrasting cases (two versions side by side) d ≈ 0.5. Animation d 0.37, and only when it shows the change itself; decorative motion does not help.</dd>
+    </dl>
+  </article>
+
+  <article class="idea-block i4" id="idea4">
+    <h3><span class="idea-no" aria-hidden="true">4</span>Ask before and after</h3>
+    <figure class="anim" aria-label="Small example: a guess before reading, the reveal, and an application question at the end">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 242" role="img" aria-label="Small example: a guess before reading, the reveal, and an application question at the end"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="10" y="6" width="420" height="132" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="22" text-anchor="start" style="font:600 11px var(--font-ui);fill:var(--muted)">Before reading</text>
+<text x="20" y="40" style="font-size:11.5px;font-weight:600">A list of 50 orders takes 4 s to load. Why?</text>
+<g><g><rect x="20" y="48" width="300" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="23" y="51" width="294" height="18" rx="1"/><text x="170.0" y="64.0" text-anchor="middle" style="font-size:11px">Each order costs one call to another service</text></g></g>
+<g data-hot="1"><g><rect x="20" y="78" width="300" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="23" y="81" width="294" height="18" rx="1"/><text x="170.0" y="94.0" text-anchor="middle" style="font-size:11px">The network to the database is slow</text></g></g>
+<g><g><rect x="20" y="108" width="300" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><rect class="dbl" x="23" y="111" width="294" height="18" rx="1"/><text x="170.0" y="124.0" text-anchor="middle" style="font-size:11px">The browser renders too many rows</text></g></g>
+<g data-show="1"><line x1="324" y1="90" x2="340" y2="90" stroke="var(--c)"/><text x="346" y="94" text-anchor="start" style="font:500 11px var(--font-mono);fill:var(--c)">your guess</text></g>
+<rect class="ghost" x="10" y="146" width="420" height="30" data-show="0-2"/><rect class="ghost" x="10" y="184" width="420" height="50" data-show="0-3"/>
+<g data-show="2"><rect x="10" y="146" width="420" height="30" rx="6" fill="var(--c-soft)" stroke="var(--c)"/><text x="20" y="165" style="font-size:11.5px">In the matching idea: you guessed differently. One call per order.</text></g>
+<g data-show="3"><rect x="10" y="184" width="420" height="50" rx="6" fill="var(--surface)" stroke="var(--c)"/>
+<text x="20" y="200" text-anchor="start" style="font:600 11px var(--font-ui);fill:var(--c)">At the end: a new situation</text>
+<text x="20" y="220" style="font-size:11.5px">The list grows to 500 orders. What happens? → same idea</text></g>
+    </g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>At the top of an example page, before any explanation: a question with three answers. No feedback yet.</li>
+      <li>You commit to a guess. Wrong is fine; the guess makes you look for the answer.</li>
+      <li>The idea block that explains it shows the answer next to your guess.</li>
+      <li>At the end, a situation the page never described. Answering needs the idea, not a remembered sentence, and the feedback links back to the idea.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>Reading and rereading feel like learning but are rated low utility. Nothing is pulled back out of memory.</dd>
+      <dt>Mechanism</dt><dd>2-3 guesses at the top, revealed inside the matching idea. At the end, 4-6 questions that apply an idea, with feedback on why the answer is right and why the chosen one is wrong, and one explanation written from memory before the model answer opens. A reader who returns after a day or more is offered the same questions again, missed ones first.</dd>
+      <dt>Evidence</dt><dd>Retrieval practice g 0.50 against rereading, 0.73 with feedback. Spaced retrieval <span class="big">g 0.74</span> against one sitting. Pre-questions g 0.54, only for the content asked about.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q3" data-ok="a">Answer: they learn that content better. Pre-questions raise learning of the content they ask about (g 0.54), even after a wrong guess. Other content does not benefit.</div>
+  </article>
+</section>
+
+<section id="story" data-rail="One run" data-time="2 min">
+  <h2>How this page was built</h2>
+  <p>This page was made with the skill itself. Step through at your own pace.</p>
+  <div class="stepper">
+    <div class="st-head">
+      <div class="st-dots" role="group" aria-label="Steps">
+        <button class="st-dot i0" data-go="0" aria-current="step" aria-label="Step 1">1</button>
+        <button class="st-dot i2" data-go="1" aria-label="Step 2">2</button>
+        <button class="st-dot i1" data-go="2" aria-label="Step 3">3</button>
+        <button class="st-dot i3" data-go="3" aria-label="Step 4">4</button>
+        <button class="st-dot i4" data-go="4" aria-label="Step 5">5</button>
+        <button class="st-dot i0" data-go="5" aria-label="Step 6">6</button>
+      </div>
+      <div class="st-btns">
+        <button class="st-btn st-prev" disabled>Back</button>
+        <button class="st-btn st-next">Next</button>
+        <button class="st-btn st-all" aria-pressed="false">Show all</button>
+      </div>
+    </div>
+    <div class="st-step i0" data-step="0">
+      <h3>Reader model</h3>
+      <p>Who: an engineer on the team who knows Claude Code but has not used the skill. Job: decide when to run it and review a page it produced. Time: 10 minutes. From that came the four "after reading you can" goals at the top of this page.</p>
+    </div>
+    <div class="st-step i2" data-step="1" hidden>
+      <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: Product words</span>Vocabulary list</h3>
+      <p>From <code>SKILL.md</code> and its references: skill, page, reader model, small example, step animation, cold-reader test. They became the term strip under the overview picture. On the first test page a draft had slipped in a friendlier word for a product term; a reviewer caught it, and the vocabulary list became a fixed step of the skill.</p>
+    </div>
+    <div class="st-step i1" data-step="2" hidden>
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Few ideas</span>Four ideas</h3>
+      <div class="flowline"><span class="hl">Few ideas</span><span class="hl">Product words</span><span class="hl">Small example first</span><span class="hl">Ask before and after</span></div>
+      <p>Each got a number and a colour (blue, teal, brick, gold). The step table, the diagram rules and the research table went into the collapsed reference.</p>
+    </div>
+    <div class="st-step i3" data-step="3" hidden>
+      <h3><span class="idea-no" aria-hidden="true">3</span><span class="idea-name">uses idea 3: Small example first</span>Small examples</h3>
+      <p>Four step animations: nine facts of a checkout design doc grouped into three ideas, "inbox" replaced by "queue", Alex reaching cases 41 and 43 through Frontoffice, and a guess revealed and then applied. The toy data is invented, which keeps it small enough to follow.</p>
+    </div>
+    <div class="st-step i4" data-step="4" hidden>
+      <h3><span class="idea-no" aria-hidden="true">4</span><span class="idea-name">uses idea 4: Ask before and after</span>Questions</h3>
+      <p>Three guesses at the top, such as how many ideas a design doc with twelve points becomes. Five check-yourself situations at the end, such as a draft with eight idea blocks, one explain-it box, and the overview picture again as the recap.</p>
+    </div>
+    <div class="st-step i0" data-step="5" hidden>
+      <h3>Checks</h3>
+      <ul class="goals">
+        <li>On the first test page, the cold-reader subagent found a speed-up range in the summary that no chart on the page showed, and several terms used before they were explained. The term strip under the overview picture came from that.</li>
+        <li>Headless-browser screenshots of every animation step showed crossing arrows, a clipped label and unreadably small text on phones. The geometry lint now checks every step at desktop and phone width; this page publishes at 0 findings.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="numbers" data-rail="The evidence" data-time="1 min">
+  <h2>Measured effects</h2>
+  <figure class="chart">
+    <div class="wide-only"><svg viewBox="0 0 640 598" role="img" aria-label="Dot plot of effect sizes behind the skill, between 0 and 0.75">
+<g style="font: 12px var(--font-body); fill: var(--ink)">
+<line x1="330" y1="22" x2="330" y2="558" stroke="var(--line)" stroke-width="1"/>
+<text x="330" y="574" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0</text>
+<line x1="398.0" y1="22" x2="398.0" y2="558" stroke="var(--line)" stroke-width="1"/>
+<text x="398.0" y="574" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.2 small</text>
+<line x1="500.0" y1="22" x2="500.0" y2="558" stroke="var(--line)" stroke-width="1"/>
+<text x="500.0" y="574" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.5 medium</text>
+<line x1="602.0" y1="22" x2="602.0" y2="558" stroke="var(--line)" stroke-width="1"/>
+<text x="602.0" y="574" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.8 large</text>
+<text x="330" y="16" style="font-size:10px;fill:var(--muted)">effect size (g or d)</text>
+<text x="314" y="49.0" text-anchor="end" style="font-weight:600">Signalling, retention</text>
+<text x="314" y="65.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">idea number, name and colour in every section</text>
+<line x1="330" y1="52.0" x2="510.20000000000005" y2="52.0" stroke="var(--i1)" stroke-width="2"/>
+<g><title>Signalling, retention: 0.53 (Schneider et al. 2018)</title><circle cx="510.20000000000005" cy="52.0" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/><circle cx="510.20000000000005" cy="52.0" r="13" fill="transparent"/></g>
+<text x="522.2" y="56.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.53</text>
+<text x="314" y="93.0" text-anchor="end" style="font-weight:600">Signalling, transfer</text>
+<text x="314" y="109.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">the same cues, measured on new problems</text>
+<line x1="330" y1="96.0" x2="442.2" y2="96.0" stroke="var(--i1)" stroke-width="2"/>
+<g><title>Signalling, transfer: 0.33 (Schneider et al. 2018)</title><circle cx="442.2" cy="96.0" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/><circle cx="442.2" cy="96.0" r="13" fill="transparent"/></g>
+<text x="454.2" y="100.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.33</text>
+<text x="314" y="137.0" text-anchor="end" style="font-weight:600">Worked examples</text>
+<text x="314" y="153.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">small example before the general rule</text>
+<line x1="330" y1="140.0" x2="493.2" y2="140.0" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Worked examples: 0.48 (Barbieri et al. 2023)</title><circle cx="493.2" cy="140.0" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/><circle cx="493.2" cy="140.0" r="13" fill="transparent"/></g>
+<text x="505.2" y="144.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.48</text>
+<text x="314" y="181.0" text-anchor="end" style="font-weight:600">Contrasting cases</text>
+<text x="314" y="197.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">today and new side by side, same layout</text>
+<line x1="330" y1="184.0" x2="500.0" y2="184.0" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Contrasting cases: 0.50 (Alfieri et al. 2013)</title><circle cx="500.0" cy="184.0" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/><circle cx="500.0" cy="184.0" r="13" fill="transparent"/></g>
+<text x="512.0" y="188.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.50</text>
+<text x="314" y="225.0" text-anchor="end" style="font-weight:600">Animation (2007 review)</text>
+<text x="314" y="241.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">step animations, only for ideas that change</text>
+<line x1="330" y1="228.0" x2="455.8" y2="228.0" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Animation (2007 review): 0.37 (Höffler & Leutner 2007)</title><circle cx="455.8" cy="228.0" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/><circle cx="455.8" cy="228.0" r="13" fill="transparent"/></g>
+<text x="467.8" y="232.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.37</text>
+<text x="314" y="269.0" text-anchor="end" style="font-weight:600">Animation (2016 review)</text>
+<text x="314" y="285.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">same, the newer and smaller estimate</text>
+<line x1="330" y1="272.0" x2="408.2" y2="272.0" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Animation (2016 review): 0.23 (Berney & Bétrancourt 2016)</title><circle cx="408.2" cy="272.0" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/><circle cx="408.2" cy="272.0" r="13" fill="transparent"/></g>
+<text x="420.2" y="276.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.23</text>
+<text x="314" y="313.0" text-anchor="end" style="font-weight:600">Retrieval practice</text>
+<text x="314" y="329.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">check-yourself questions at the end</text>
+<line x1="330" y1="316.0" x2="500.0" y2="316.0" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Retrieval practice: 0.50 (Rowland 2014)</title><circle cx="500.0" cy="316.0" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/><circle cx="500.0" cy="316.0" r="13" fill="transparent"/></g>
+<text x="512.0" y="320.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.50</text>
+<text x="314" y="357.0" text-anchor="end" style="font-weight:600">Retrieval with feedback</text>
+<text x="314" y="373.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">why the answer is right, why yours is not</text>
+<line x1="330" y1="360.0" x2="578.2" y2="360.0" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Retrieval with feedback: 0.73 (Rowland 2014)</title><circle cx="578.2" cy="360.0" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/><circle cx="578.2" cy="360.0" r="13" fill="transparent"/></g>
+<text x="590.2" y="364.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.73</text>
+<text x="314" y="401.0" text-anchor="end" style="font-weight:600">Spaced vs one sitting</text>
+<text x="314" y="417.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">re-check when you return a day later</text>
+<line x1="330" y1="404.0" x2="581.6" y2="404.0" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Spaced vs one sitting: 0.74 (Latimier et al. 2021)</title><circle cx="581.6" cy="404.0" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/><circle cx="581.6" cy="404.0" r="13" fill="transparent"/></g>
+<text x="593.6" y="408.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.74</text>
+<text x="314" y="445.0" text-anchor="end" style="font-weight:600">Pre-questions, asked content</text>
+<text x="314" y="461.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">three guesses at the top</text>
+<line x1="330" y1="448.0" x2="513.6" y2="448.0" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Pre-questions, asked content: 0.54 (St. Hilaire et al. 2023)</title><circle cx="513.6" cy="448.0" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/><circle cx="513.6" cy="448.0" r="13" fill="transparent"/></g>
+<text x="525.6" y="452.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.54</text>
+<text x="314" y="489.0" text-anchor="end" style="font-weight:600">Pre-questions, other content</text>
+<text x="314" y="505.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">a limit: guesses ask only about core ideas</text>
+<line x1="330" y1="492.0" x2="330.0" y2="492.0" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Pre-questions, other content: ≈ 0 (St. Hilaire et al. 2023)</title><circle cx="330.0" cy="492.0" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/><circle cx="330.0" cy="492.0" r="13" fill="transparent"/></g>
+<text x="342.0" y="496.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">≈ 0</text>
+<text x="314" y="533.0" text-anchor="end" style="font-weight:600">Self-explanation</text>
+<text x="314" y="549.0" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">explain-it box, written from memory</text>
+<line x1="330" y1="536.0" x2="517.0" y2="536.0" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Self-explanation: 0.55 (Bisra et al. 2018)</title><circle cx="517.0" cy="536.0" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/><circle cx="517.0" cy="536.0" r="13" fill="transparent"/></g>
+<text x="529.0" y="540.0" style="font-size:11px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.55</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 794" role="img" aria-label="Effect sizes behind the skill, one bar per finding">
+<g style="font: 12px var(--font-body); fill: var(--ink)">
+<line x1="12" y1="32" x2="12" y2="788" stroke="var(--line)"/>
+<text x="12" y="24" text-anchor="start" style="font-size:11px;fill:var(--muted)">0</text>
+<line x1="92.0" y1="32" x2="92.0" y2="788" stroke="var(--line)"/>
+<text x="92.0" y="24" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.2</text>
+<line x1="212.0" y1="32" x2="212.0" y2="788" stroke="var(--line)"/>
+<text x="212.0" y="24" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.5</text>
+<line x1="332.0" y1="32" x2="332.0" y2="788" stroke="var(--line)"/>
+<text x="332.0" y="24" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.8</text>
+<text x="12" y="52" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Signalling, retention</text>
+<text x="12" y="68" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">idea number, name and colour in every section</text>
+<line x1="12" y1="84" x2="224.0" y2="84" stroke="var(--i1)" stroke-width="2"/>
+<g><title>Signalling, retention: 0.53 (Schneider et al. 2018)</title><circle cx="224.0" cy="84" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="236.0" y="88" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.53</text>
+<text x="12" y="114" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Signalling, transfer</text>
+<text x="12" y="130" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">the same cues, measured on new problems</text>
+<line x1="12" y1="146" x2="144.0" y2="146" stroke="var(--i1)" stroke-width="2"/>
+<g><title>Signalling, transfer: 0.33 (Schneider et al. 2018)</title><circle cx="144.0" cy="146" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="156.0" y="150" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.33</text>
+<text x="12" y="176" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Worked examples</text>
+<text x="12" y="192" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">small example before the general rule</text>
+<line x1="12" y1="208" x2="204.0" y2="208" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Worked examples: 0.48 (Barbieri et al. 2023)</title><circle cx="204.0" cy="208" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="216.0" y="212" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.48</text>
+<text x="12" y="238" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Contrasting cases</text>
+<text x="12" y="254" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">today and new side by side, same layout</text>
+<line x1="12" y1="270" x2="212.0" y2="270" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Contrasting cases: 0.50 (Alfieri et al. 2013)</title><circle cx="212.0" cy="270" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="224.0" y="274" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.50</text>
+<text x="12" y="300" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Animation (2007 review)</text>
+<text x="12" y="316" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">step animations, only for ideas that change</text>
+<line x1="12" y1="332" x2="160.0" y2="332" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Animation (2007 review): 0.37 (Höffler & Leutner 2007)</title><circle cx="160.0" cy="332" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="172.0" y="336" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.37</text>
+<text x="12" y="362" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Animation (2016 review)</text>
+<text x="12" y="378" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">same, the newer and smaller estimate</text>
+<line x1="12" y1="394" x2="104.0" y2="394" stroke="var(--i3)" stroke-width="2"/>
+<g><title>Animation (2016 review): 0.23 (Berney & Bétrancourt 2016)</title><circle cx="104.0" cy="394" r="6" fill="var(--i3)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="116.0" y="398" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.23</text>
+<text x="12" y="424" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Retrieval practice</text>
+<text x="12" y="440" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">check-yourself questions at the end</text>
+<line x1="12" y1="456" x2="212.0" y2="456" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Retrieval practice: 0.50 (Rowland 2014)</title><circle cx="212.0" cy="456" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="224.0" y="460" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.50</text>
+<text x="12" y="486" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Retrieval with feedback</text>
+<text x="12" y="502" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">why the answer is right, why yours is not</text>
+<line x1="12" y1="518" x2="304.0" y2="518" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Retrieval with feedback: 0.73 (Rowland 2014)</title><circle cx="304.0" cy="518" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="316.0" y="522" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.73</text>
+<text x="12" y="548" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Spaced vs one sitting</text>
+<text x="12" y="564" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">re-check when you return a day later</text>
+<line x1="12" y1="580" x2="308.0" y2="580" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Spaced vs one sitting: 0.74 (Latimier et al. 2021)</title><circle cx="308.0" cy="580" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="320.0" y="584" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.74</text>
+<text x="12" y="610" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Pre-questions, asked content</text>
+<text x="12" y="626" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">three guesses at the top</text>
+<line x1="12" y1="642" x2="228.0" y2="642" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Pre-questions, asked content: 0.54 (St. Hilaire et al. 2023)</title><circle cx="228.0" cy="642" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="240.0" y="646" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.54</text>
+<text x="12" y="672" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Pre-questions, other content</text>
+<text x="12" y="688" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">a limit: guesses ask only about core ideas</text>
+<line x1="12" y1="704" x2="12.0" y2="704" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Pre-questions, other content: ≈ 0 (St. Hilaire et al. 2023)</title><circle cx="12.0" cy="704" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="24.0" y="708" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">≈ 0</text>
+<text x="12" y="734" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Self-explanation</text>
+<text x="12" y="750" style="font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">explain-it box, written from memory</text>
+<line x1="12" y1="766" x2="232.00000000000003" y2="766" stroke="var(--i4)" stroke-width="2"/>
+<g><title>Self-explanation: 0.55 (Bisra et al. 2018)</title><circle cx="232.00000000000003" cy="766" r="6" fill="var(--i4)" stroke="var(--surface)" stroke-width="2"/></g>
+<text x="244.00000000000003" y="770" style="font-size:12px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.55</text>
+</g></svg></div>
+  </figure>
+  <figcaption>Most effects are moderate, around half a standard deviation. Effect size is the difference between learners with and without the technique, in standard deviations; 0.5 moves an average learner from the 50th to about the 69th percentile. Independent meta-analyses; colour and the line under each name show which idea uses the result and where on the page. Mayer's own medians run higher (signalling 0.70), so the skill plans with these smaller numbers. Idea 2 has no measured effect. Pre-questions help only for the content they ask about.</figcaption>
+</section>
+
+<section id="check" data-time="1 min">
+  <h2>Check yourself</h2>
+  <p>Five situations the page has not shown. Answer from memory; each feedback points back to the idea it uses.</p>
+  <div class="cq-list" id="cq-list">
+    <div class="cq" data-ok="b" data-idea="3">
+      <div class="pq-q">You explain a new cache: a cache hit skips the database. What should the idea block open with?</div>
+      <div class="opts"><button class="opt" data-v="a">A paragraph with the hit rate and latency</button><button class="opt" data-v="b">Three requests stepped through, one is a hit</button><button class="opt" data-v="c">A container diagram of every service involved</button></div>
+      <div class="cq-fb" hidden>Start on toy data the reader can follow step by step; the real hit rate comes after, linked in one sentence. <p class="why-not" data-v="a" hidden>Real-scale numbers come after the example; on their own the reader has nothing to attach them to.</p><p class="why-not" data-v="c" hidden>A diagram of all services shows structure, not what a hit changes; an idea that is a change gets a stepped small example.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="2">
+      <div class="pq-q">The wiki says "tenant". Your draft uses "customer" and "client" for variety. What is right?</div>
+      <div class="opts"><button class="opt" data-v="a">"Tenant" everywhere on the page</button><button class="opt" data-v="b">Variety is fine if the meaning is clear</button><button class="opt" data-v="c">"Customer" because more readers know it</button></div>
+      <div class="cq-fb" hidden>The product's term wins, one word per concept; synonyms make readers look for a second concept. <p class="why-not" data-v="b" hidden>Readers take a new word for a new concept, so variety invents a concept that does not exist.</p><p class="why-not" data-v="c" hidden>The page uses the product's term even when a more common word exists; the code and the wiki say "tenant".</p> <a href="#idea2">Idea 2</a></div>
+    </div>
+    <div class="cq" data-ok="c" data-idea="1">
+      <div class="pq-q">Your draft page has eight idea blocks. What do you do?</div>
+      <div class="opts"><button class="opt" data-v="a">Keep all eight, shorten each block</button><button class="opt" data-v="b">Split them over two separate pages</button><button class="opt" data-v="c">Group to five or fewer, rest to reference</button></div>
+      <div class="cq-fb" hidden>More than five ideas are grouped; detail that serves no reading goal moves to the collapsed reference layer. <p class="why-not" data-v="a" hidden>Shorter blocks still leave eight things to hold, and a reader holds about four new ones at once.</p><p class="why-not" data-v="b" hidden>Two pages still need one picture of the whole; group first and move the rest into the collapsed reference.</p> <a href="#idea1">Idea 1</a></div>
+    </div>
+    <div class="cq" data-ok="b" data-idea="4">
+      <div class="pq-q">A quiz question asks "What does SLO stand for?". What is wrong with it?</div>
+      <div class="opts"><button class="opt" data-v="a">Nothing, it checks a key term</button><button class="opt" data-v="b">It tests recall, not applying an idea</button><button class="opt" data-v="c">It should be asked before reading</button></div>
+      <div class="cq-fb" hidden>Check-yourself questions put an idea to work in a new situation, for example a dependency being down while an order is saved. <p class="why-not" data-v="a" hidden>A name can be answered from a remembered sentence without understanding anything; the check asks the reader to apply an idea.</p><p class="why-not" data-v="c" hidden>Pre-questions do come before reading, but they target the core ideas; a name lookup is a weak question in either place.</p> <a href="#idea4">Idea 4</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="3">
+      <div class="pq-q">Should a step animation start by itself when it scrolls into view?</div>
+      <div class="opts"><button class="opt" data-v="a">No, the reader presses Play or Next</button><button class="opt" data-v="b">Yes, once, so nobody misses it</button><button class="opt" data-v="c">Yes, looping until the reader scrolls on</button></div>
+      <div class="cq-fb" hidden>The reader drives every step; autoplay and loops set the pace for them. <p class="why-not" data-v="b" hidden>Even one autoplay sets the pace for the reader; the steps help when the reader controls them.</p><p class="why-not" data-v="c" hidden>A loop keeps moving while the reader reads the caption and pulls the eye away from it.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+  </div>
+  <p class="score" id="score" hidden></p>
+  <div class="selfx">
+    <label class="pq-q" for="selfx-a">Explain to a colleague who has not read this page why it asks questions before you read anything. One or two sentences, without scrolling up.</label>
+    <textarea id="selfx-a" placeholder="Write it from memory, then compare."></textarea>
+    <details><summary style="cursor:pointer">Compare with a model answer</summary><p style="margin-top:8px;font-size:.92rem">Guessing first makes you pay attention to the answer when it comes, so you learn that content better, even after a wrong guess. It only helps for what was asked, so the guesses target the core ideas.</p></details>
+  </div>
+</section>
+
+<section id="recap">
+  <h2>Recap</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 640 408" role="img" aria-label="Layers of a deep-dive page from top to bottom: headline, three guesses, whole picture, idea blocks, story, check yourself, recap and the collapsed reference. Idea 1 marks the picture, the idea blocks and the recap; idea 2 spans every layer; idea 3 marks the small example in each idea block; idea 4 marks the guesses, the check and the recap.">
+<g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="20" y="8" width="440" height="34" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="29.0" style="font-weight:600">Headline: title, bottom line, goals</text>
+<text x="372" y="29.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">30 s</text>
+<rect x="20" y="50" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="69.0" style="font-weight:600">Three guesses</text>
+<text x="372" y="69.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">1 min</text>
+<text x="440" y="70.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="20" y="88" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="107.0" style="font-weight:600">Whole picture + term strip</text>
+<text x="372" y="107.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">1 min</text>
+<text x="410" y="108.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="20" y="126" width="440" height="118" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="145" style="font-weight:600">Idea blocks, one per idea</text>
+<text x="372" y="145" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">5 min</text>
+<text x="410" y="146" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="20" y="252" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="271.0" style="font-weight:600">Story: one running example, step by step</text>
+<text x="372" y="271.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">3 min</text>
+<rect x="20" y="290" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="309.0" style="font-weight:600">Check yourself + explain it</text>
+<text x="372" y="309.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">2 min</text>
+<text x="440" y="310.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="20" y="328" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="34" y="347.0" style="font-weight:600">Recap: the same picture again</text>
+<text x="410" y="348.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="440" y="348.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="20" y="366" width="440" height="30" rx="0" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="5 4"/>
+<text x="34" y="385.0" style="font-weight:600">Reference, collapsed</text>
+<text x="372" y="385.0" text-anchor="end" style="font:500 10px var(--font-mono);fill:var(--muted)">as needed</text>
+<rect x="36" y="158" width="128" height="78" rx="0" fill="var(--bg)" stroke="var(--line)"/><rect x="36" y="158" width="128" height="1.5" fill="var(--i1)"/><text x="46" y="175" style="font:600 10px var(--font-ui);fill:var(--muted)">Idea 1</text><path d="M46,188 L52,192 L46,196" fill="none" stroke="var(--ink)"/><text x="58" y="196" style="font-size:11px">small example</text><text x="46" y="212" style="font-size:11px">today / new</text><text x="46" y="228" style="font-size:11px">why, one number</text>
+<rect x="178" y="158" width="128" height="78" rx="0" fill="var(--bg)" stroke="var(--line)"/><rect x="178" y="158" width="128" height="1.5" fill="var(--i1)"/><text x="188" y="175" style="font:600 10px var(--font-ui);fill:var(--muted)">Idea 2</text><path d="M188,188 L194,192 L188,196" fill="none" stroke="var(--ink)"/><text x="200" y="196" style="font-size:11px">small example</text><text x="188" y="212" style="font-size:11px">today / new</text><text x="188" y="228" style="font-size:11px">why, one number</text>
+<rect x="320" y="158" width="128" height="78" rx="0" fill="var(--bg)" stroke="var(--line)"/><rect x="320" y="158" width="128" height="1.5" fill="var(--i1)"/><text x="330" y="175" style="font:600 10px var(--font-ui);fill:var(--muted)">Idea 3 to 5</text><path d="M330,188 L336,192 L330,196" fill="none" stroke="var(--ink)"/><text x="342" y="196" style="font-size:11px">small example</text><text x="330" y="212" style="font-size:11px">today / new</text><text x="330" y="228" style="font-size:11px">why, one number</text>
+<text x="150" y="196" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<path d="M478,8 h8 v388 h-8" fill="none" stroke="var(--i2)" stroke-width="2"/>
+<text x="498" y="207" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="516" y="190" style="font-size:12px;fill:var(--i2);font-weight:600">every word from</text>
+<text x="516" y="207" style="font-size:12px;fill:var(--i2);font-weight:600">the product's</text>
+<text x="516" y="224" style="font-size:12px;fill:var(--i2);font-weight:600">vocabulary list</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 384" role="img" aria-label="Layers of a deep-dive page, top to bottom, with the ideas that mark each layer.">
+<g style="font: 13px var(--font-body); fill: var(--ink)">
+<rect x="4" y="4" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="70" y="24" style="font-weight:600">Headline: title, bottom line, goals</text>
+<rect x="4" y="44" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="46" y="65" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="70" y="64" style="font-weight:600">Three guesses</text>
+<rect x="4" y="84" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="22" y="105" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="70" y="104" style="font-weight:600">Whole picture + term strip</text>
+<rect x="4" y="124" width="352" height="48" fill="var(--surface)" stroke="var(--line)"/>
+<text x="22" y="145" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="46" y="145" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<text x="70" y="144" style="font-weight:600">Idea blocks, one per idea</text>
+<text x="70" y="162" style="font-size:12px;fill:var(--muted)">small example, today / new, why</text>
+<rect x="4" y="180" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="70" y="200" style="font-weight:600">Story: one example, step by step</text>
+<rect x="4" y="220" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="46" y="241" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="70" y="240" style="font-weight:600">Check yourself + explain it</text>
+<rect x="4" y="260" width="352" height="32" fill="var(--surface)" stroke="var(--line)"/>
+<text x="22" y="281" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="46" y="281" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="70" y="280" style="font-weight:600">Recap: the same picture again</text>
+<rect x="4" y="300" width="352" height="32" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="5 4"/>
+<text x="70" y="320" style="font-weight:600">Reference, collapsed</text>
+<line x1="4" y1="342" x2="356" y2="342" stroke="var(--i2)" stroke-width="1.5"/>
+<text x="22" y="371" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="44" y="370" style="font-size:13px;font-weight:600;fill:var(--i2)">every word from the product's vocabulary list</text>
+</g></svg></div>
+  </figure>
+  <ul class="recap-lines">
+    <li class="i1"><span class="itag"><span class="n">1</span>Few ideas</span><span>3-5 ideas, each with a number, name and colour that repeat on the whole page; the rest is collapsed.</span></li>
+    <li class="i2"><span class="itag"><span class="n">2</span>Product words</span><span>Only terms from the product's vocabulary list; analogies stay in their mapping table.</span></li>
+    <li class="i3"><span class="itag"><span class="n">3</span>Small example first</span><span>Toy data first, stepped through by the reader, then one sentence to the real scale.</span></li>
+    <li class="i4"><span class="itag"><span class="n">4</span>Ask before and after</span><span>Guesses before, application questions after, one sentence in your own words.</span></li>
+  </ul>
+  <p>To run it: <code>/deep-dive &lt;what to explain, or a path or URL of the dense source&gt;</code>. It asks one question if the reader is unclear and otherwise assumes an engineer from a neighbouring team with ten minutes.</p>
+</section>
+
+<section id="reference" data-time="as needed">
+  <h2>Reference</h2>
+  <p>Open only what you need.</p>
+  <div class="ref-list">
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Usage and output formats</span></summary>
+<div class="ref-body">
+<p><code>/deep-dive &lt;what to explain, or a path or URL of the dense source&gt;</code>. Files: <code>SKILL.md</code> (the recipe), <code>references/evidence.md</code> (research and effect sizes), <code>references/patterns.md</code> (page components with markup).</p>
+<table><tr><th>Output</th><th>When</th><th>What applies</th></tr>
+<tr><td>HTML page</td><td>default, anything with diagrams</td><td>all steps; <code>scripts/build.py</code>, plus artifact-diagramming and dataviz skills when available</td></tr>
+<tr><td>Markdown or wiki page</td><td>content belongs in a wiki</td><td>same layers; mermaid diagrams, <code>&lt;details&gt;</code> for reference and answers</td></tr>
+<tr><td>Terminal answer</td><td>a quick explanation in the session</td><td>steps 1, 3 and 6 only: bottom line, 3-5 ideas, one example, one ASCII diagram</td></tr></table></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Steps of SKILL.md</span></summary>
+<div class="ref-body">
+<table><tr><th>Step</th><th>What it does</th></tr>
+<tr><td>0 Inputs</td><td>Source material (no invented facts), reader model (who, job, time, 2-4 goals), product vocabulary list.</td></tr>
+<tr><td>1 Core ideas</td><td>3-5 ideas as problem → mechanism → consequence, with the why and the rejected alternative; number, name, colour each.</td></tr>
+<tr><td>2 Representation</td><td>One visual per idea, chosen by its shape; picture first; step animations for ideas that are a change.</td></tr>
+<tr><td>3 Concrete first</td><td>Small example, one running example, at most one mapped analogy, contrast today vs new.</td></tr>
+<tr><td>4 Layers</td><td>Headline, ideas, story, check, collapsed reference; headings are topic labels.</td></tr>
+<tr><td>5 Retrieval</td><td>Guesses, check-yourself questions with why-not feedback, explain-it box written from memory, recap picture, re-check a day or more later.</td></tr>
+<tr><td>6 Words</td><td>One term per concept from the list, numbers with a comparison, term strip, summary numbers that match the page; points stated, not staged.</td></tr>
+<tr><td>7 Build</td><td>HTML page in the shared house style, markdown or terminal; no decorative animation.</td></tr>
+<tr><td>8 Verify</td><td>Squint, headline-only, picture-only, text pass, cold reader, fidelity, geometry lint, budget; then publish.</td></tr></table></div>
+</details>
+<details class="ref i1"><summary><span class="itag"><span class="n">1</span>Few ideas</span><span>Picture by kind of idea</span></summary>
+<div class="ref-body">
+<table><tr><th>The idea is about</th><th>Show it as</th></tr>
+<tr><td>what changed</td><td>today / new, same layout, only the difference coloured</td></tr>
+<tr><td>structure</td><td>box diagram at one level, unchanged parts dashed</td></tr>
+<tr><td>flow over time, a request</td><td>numbered sequence, one step per segment</td></tr>
+<tr><td>state and transitions</td><td>timeline or state diagram, event on each arrow</td></tr>
+<tr><td>comparison of options</td><td>table with the deciding row highlighted</td></tr>
+<tr><td>quantity, speed-up</td><td>one chart to scale, log axis for 10x-1000x, a human anchor line</td></tr>
+<tr><td>decision logic</td><td>decision table or small tree</td></tr>
+<tr><td>a rule or permission</td><td>the concrete instance drawn</td></tr>
+<tr><td>something that moves or changes</td><td>a step animation of the same diagram</td></tr></table>
+<p>Diagram rules: a verb on every arrow, labels on the shapes, at most 7-9 nodes, one notation for the page, the explaining sentence next to the diagram.</p></div>
+</details>
+<details class="ref i3"><summary><span class="itag"><span class="n">3</span>Small example first</span><span>Rules for step animations</span></summary>
+<div class="ref-body">
+<ul class="goals"><li>The reader drives it: Play / Pause, back, next, replay, arrow keys. No autoplay, no loop; Play advances about every 1.5-2 s and stops at the end.</li>
+<li>3-7 steps; each changes one thing and has a one-sentence caption in an <code>aria-live</code> region.</li>
+<li>Same diagram, colours and names as the static visuals; the last frame works as a static diagram.</li>
+<li>Reduced motion keeps the steps and drops the transitions; without JavaScript the last frame and all captions show.</li>
+<li>Screenshot every step at desktop and phone width before publishing.</li></ul></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Checks before publishing</span></summary>
+<div class="ref-body">
+<table><tr><th>Check</th><th>Question</th></tr>
+<tr><td>Squint</td><td>With the text blurred, are the 3-5 ideas and their colours visible?</td></tr>
+<tr><td>Headline-only</td><td>Reading only headings and the overview, is the story right?</td></tr>
+<tr><td>Picture-only</td><td>With the prose hidden, do visuals and captions carry each idea?</td></tr>
+<tr><td>Text pass</td><td>Is any sentence staged instead of stated: a contrast nobody claimed, a closer that repeats, a run-up, an em dash, "this diagram shows"? Every fact stays.</td></tr>
+<tr><td>Cold reader</td><td>A subagent with only the page text answers the quiz and summarises; run once.</td></tr>
+<tr><td>Fidelity</td><td>Every number, name and claim traces to the source; every key noun is on the vocabulary list.</td></tr>
+<tr><td>Geometry lint</td><td>Do any labels, lines or boxes overlap, touch or clip, in any animation step, at desktop and phone width? Publish at 0 findings.</td></tr>
+<tr><td>Budget</td><td>Per idea block: about 80 words outside captions, at most 3 new terms, a small example plus at most one more visual.</td></tr></table></div>
+</details>
+<details class="ref i4"><summary><span class="itag"><span class="n">4</span>Ask before and after</span><span>Research table</span></summary>
+<div class="ref-body">
+<table><tr><th>Finding</th><th>Effect</th><th>Source</th><th>Used on the page as</th></tr><tr><td>Signalling, retention</td><td>0.53</td><td>Schneider et al. 2018</td><td>idea 1: idea number, name and colour in every section</td></tr><tr><td>Signalling, transfer</td><td>0.33</td><td>Schneider et al. 2018</td><td>idea 1: the same cues, measured on new problems</td></tr><tr><td>Worked examples</td><td>0.48</td><td>Barbieri et al. 2023</td><td>idea 3: small example before the general rule</td></tr><tr><td>Contrasting cases</td><td>0.50</td><td>Alfieri et al. 2013</td><td>idea 3: today and new side by side, same layout</td></tr><tr><td>Animation (2007 review)</td><td>0.37</td><td>Höffler & Leutner 2007</td><td>idea 3: step animations, only for ideas that change</td></tr><tr><td>Animation (2016 review)</td><td>0.23</td><td>Berney & Bétrancourt 2016</td><td>idea 3: same, the newer and smaller estimate</td></tr><tr><td>Retrieval practice</td><td>0.50</td><td>Rowland 2014</td><td>idea 4: check-yourself questions at the end</td></tr><tr><td>Retrieval with feedback</td><td>0.73</td><td>Rowland 2014</td><td>idea 4: why the answer is right, why yours is not</td></tr><tr><td>Spaced vs one sitting</td><td>0.74</td><td>Latimier et al. 2021</td><td>idea 4: re-check when you return a day later</td></tr><tr><td>Pre-questions, asked content</td><td>0.54</td><td>St. Hilaire et al. 2023</td><td>idea 4: three guesses at the top</td></tr><tr><td>Pre-questions, other content</td><td>≈ 0</td><td>St. Hilaire et al. 2023</td><td>idea 4: a limit: guesses ask only about core ideas</td></tr><tr><td>Self-explanation</td><td>0.55</td><td>Bisra et al. 2018</td><td>idea 4: explain-it box, written from memory</td></tr></table>
+<p>Treated as weak or rejected: learning styles; drawing or rebuilding the diagram (no gain on a page that is already visual, and none on top of a quiz); interleaving (not significant for expository text); Mayer's large medians; decorative or autoplaying animation; interactive articles (mostly engagement evidence); Physics of Notations as untested theory. Longer LLM explanations raise confidence without raising accuracy (Steyvers et al. 2024), which is why length is never the goal.</p></div>
+</details>
+  </div>
+</section>
