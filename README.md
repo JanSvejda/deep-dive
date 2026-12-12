@@ -5,11 +5,11 @@ An agent skill that turns a technical explanation - an architecture, a spec, a d
 ## Examples
 
 <p align="center">
-  <a href="https://jansvejda.github.io/deep-dive/raft.html#idea3"><img src="docs/media/raft-partition.gif" width="560" alt="Step animation from the Raft example: a network partition splits five servers 2 to 3; only the side with 3 commits, and the old leader's entry is replaced when the partition heals"></a>
+  <a href="https://jansvejda.github.io/deep-dive/postgres.html#idea2"><img src="docs/media/postgres-vacuum.gif" width="560" alt="Step animation from the PostgreSQL example: an open export transaction keeps VACUUM from removing dead row versions of order 42, the table grows to a second page, and the space is freed only after the export commits"></a>
 </p>
-<p align="center"><em>A step animation from the <a href="https://jansvejda.github.io/deep-dive/raft.html">Raft example</a>. The reader steps through it at their own pace.</em></p>
+<p align="center"><em>A step animation from the <a href="https://jansvejda.github.io/deep-dive/postgres.html">PostgreSQL example</a>. The reader steps through it at their own pace.</em></p>
 
-<a href="https://jansvejda.github.io/deep-dive/raft.html"><img src="docs/media/raft-page.png" alt="Top of the Raft example page: title, bottom line, the four ideas in their colours, and reading goals, with the section menu on the left"></a>
+<a href="https://jansvejda.github.io/deep-dive/postgres.html"><img src="docs/media/postgres-page.png" alt="Top of the PostgreSQL example page: title, bottom line, the four ideas in their colours, and reading goals, with the section menu on the left"></a>
 
 Example pages built with the skill from public sources (page sources in [`docs/src/`](docs/src/)):
 
