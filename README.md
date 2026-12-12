@@ -2,7 +2,12 @@
 
 An agent skill that turns a technical explanation - an architecture, a spec, a design doc, an RFC, an incident analysis - into one explainer page. The goal: an engineer understands it in about ten minutes and still remembers it a week later. The rules are built on learning research; whether a given page reaches that goal is not measured.
 
-<!-- Add a GIF of a step animation and a screenshot of the example page here. -->
+<p align="center">
+  <a href="https://jansvejda.github.io/deep-dive/raft.html#idea3"><img src="docs/media/raft-partition.gif" width="560" alt="Step animation from the Raft example: a network partition splits five servers 2 to 3; only the side with 3 commits, and the old leader's entry is replaced when the partition heals"></a>
+</p>
+<p align="center"><em>A step animation from the <a href="https://jansvejda.github.io/deep-dive/raft.html">Raft example</a>. The reader steps through it at their own pace.</em></p>
+
+<a href="https://jansvejda.github.io/deep-dive/raft.html"><img src="docs/media/raft-page.png" alt="Top of the Raft example page: title, bottom line, the four ideas in their colours, and reading goals, with the section menu on the left"></a>
 
 ## Examples
 
