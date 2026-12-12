@@ -47,12 +47,21 @@
   window.addEventListener('resize', update);
   update();
 
-  // phones: a wide drawing keeps its labels at 9px or more and scrolls sideways instead
+  // phones: a drawing shrinks to fit the screen, but only as far as its smallest label stays
+  // at 9px or more; below that it keeps that width and scrolls sideways
+  function smallestFont(svg) {
+    var min = Infinity;
+    svg.querySelectorAll('text').forEach(function (t) {
+      var f = parseFloat(getComputedStyle(t).fontSize);
+      if (f > 0 && f < min) min = f;
+    });
+    return min === Infinity ? 12 : min;
+  }
   function sizeDrawings() {
     var narrow = window.innerWidth <= 560;
     document.querySelectorAll('figure.anim .anim-stage svg').forEach(function (svg) {
       var vb = svg.viewBox && svg.viewBox.baseVal;
-      svg.style.minWidth = narrow && vb && vb.width ? Math.round(vb.width * 1.0) + 'px' : '';
+      svg.style.minWidth = narrow && vb && vb.width ? Math.ceil(vb.width * 9 / smallestFont(svg)) + 'px' : '';
       // and on wide screens it grows at most a little past its drawn size
       svg.style.maxWidth = !narrow && vb && vb.width ? Math.round(vb.width * 1.9) + 'px' : '';
     });

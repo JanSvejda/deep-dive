@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raft consensus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Source+Sans+3:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<style>
+/* deep-dive house style: "explorable essay".
+   A calm reading column (680px) on white, figures that break out wider (up to 1080px) and
+   respond to the reader, a quiet section menu in the left margin. Literata for reading,
+   Source Sans 3 for figures, controls and navigation, JetBrains Mono for code and data.
+   Idea colours appear only inside figures and on the idea's number. This file is the whole
+   stylesheet: pages load nothing else. */
+
+/* ---------- tokens ---------- */
+:root {
+  --page: #ffffff;
+  --tint: #f5f6f7;          /* code, reference boxes, inner diagram boxes */
+  --ink: #1a1c1f;
+  --ink-2: #41464d;         /* secondary prose */
+  --muted: #646a73;         /* captions, labels (5.3:1) */
+  --line: #e3e5e8;          /* hairlines */
+  --control: #8b929c;       /* control and boundary edges (3:1) */
+  --focus: #1a1c1f;
+  --ok: #1d6b3a; --ok-tint: #e7f2ea;
+  --no-tint: #f3f1ef;
+  /* idea colours: all pairs separable under protan, deutan and tritan simulation;
+     lines and shapes use --iN, text uses --iN-ink (>= 4.5:1) */
+  --i1: #2153d0; --i2: #0a7d61; --i3: #b83a2e; --i4: #a67c00;
+  --i1-ink: #2153d0; --i2-ink: #0a7d61; --i3-ink: #b83a2e; --i4-ink: #866a00;
+  /* names the diagrams and older markup use */
+  --surface: var(--page); --bg: var(--page); --code-bg: var(--page);
+  --rule: var(--control); --old: #6c727b; --warn: var(--muted); --accent: var(--ink);
+  --pg: #3d6f87; --pg-soft: var(--page); --accent-soft: var(--page); --warn-soft: var(--page); --old-soft: var(--page);
+  --i1-soft: var(--page); --i2-soft: var(--page); --i3-soft: var(--page); --i4-soft: var(--page);
+
+  --font-read: "Literata", Georgia, serif;
+  --font-ui: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-body: var(--font-ui);   /* SVG labels inherit this */
+  --font-head: var(--font-read);
+
+  --text: 680px;
+  --gutter: 24px;
+  --wide: min(1080px, calc(100vw - 2 * var(--gutter)));
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #17191c; --tint: #202328; --ink: #e8e9eb; --ink-2: #c3c7cc; --muted: #9da3ab; --line: #2c3036;
+  --control: #6b727b; --focus: #e8e9eb; --ok: #7fd09a; --ok-tint: #1c2b22; --no-tint: #26241f; --old: #858c96;
+  --i1: #4076b9; --i2: #19966e; --i3: #c04442; --i4: #ca8a10;
+  --i1-ink: #8fb2ff; --i2-ink: #5fd0aa; --i3-ink: #ff8f84; --i4-ink: #f0c060; --pg: #7fb3cc; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --page: #17191c; --tint: #202328; --ink: #e8e9eb; --ink-2: #c3c7cc; --muted: #9da3ab; --line: #2c3036;
+  --control: #6b727b; --focus: #e8e9eb; --ok: #7fd09a; --ok-tint: #1c2b22; --no-tint: #26241f; --old: #858c96;
+  --i1: #4076b9; --i2: #19966e; --i3: #c04442; --i4: #ca8a10;
+  --i1-ink: #8fb2ff; --i2-ink: #5fd0aa; --i3-ink: #ff8f84; --i4-ink: #f0c060; --pg: #7fb3cc; color-scheme: dark; }
+:root { --c: var(--muted); --c-ink: var(--muted); --c-soft: var(--tint); }
+.i1 { --c: var(--i1); --c-ink: var(--i1-ink); }
+.i2 { --c: var(--i2); --c-ink: var(--i2-ink); }
+.i3 { --c: var(--i3); --c-ink: var(--i3-ink); }
+.i4 { --c: var(--i4); --c-ink: var(--i4-ink); }
+.i0 { --c: var(--muted); --c-ink: var(--muted); }
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 19px/1.65 var(--font-read);
+  font-optical-sizing: auto; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--control) var(--page); }
+::selection { background: color-mix(in srgb, var(--i1) 22%, transparent); color: inherit; }
+h1, h2, h3, h4 { font-family: var(--font-read); color: var(--ink); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 4.2vw, 3.4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.018em; }
+h2 { font-size: clamp(1.7rem, 2.6vw, 2.15rem); font-weight: 600; line-height: 1.18; letter-spacing: -.012em; }
+h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.3; }
+h4 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-decoration-line: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+code, kbd, pre, .mono { font-family: var(--font-mono); font-size: .84em; font-variant-ligatures: none; }
+:not(pre) > code { background: var(--tint); padding: .08em .35em; border-radius: 4px; }
+pre { margin: 0; background: var(--tint); border-radius: 8px; padding: 16px 18px; overflow-x: auto; font-size: .78rem; line-height: 1.6; }
+strong, b { font-weight: 600; }
+[hidden] { display: none !important; }
+figure { margin: 0; }
+
+/* ---------- page grid: text column, wide figures ---------- */
+.wrap { padding: 72px var(--gutter) 160px; }
+.wrap > header, .wrap > section { display: block; }
+/* every block sits in the text column; figures and other wide blocks break out */
+.wrap > header > *, .wrap > section > *, .idea-block > * { max-width: var(--text); margin-inline: auto; }
+.wrap > section > .idea-block { max-width: none; }
+.wrap > section > .overview, .wrap > section > .chart, .wrap > section > .ref-list,
+.wrap > section > figure, .idea-block > figure, .idea-block > .ba { max-width: var(--wide); }
+
+
+/* vertical rhythm: more space above a heading than below; sections far apart */
+.wrap > section { padding-top: 136px; }
+.wrap > section > * + *, .wrap > header > * + *, .idea-block > * + * { margin-top: 24px; }
+.wrap > section > h2 + p { margin-top: 20px; }
+.wrap > section > figure, .wrap > section > .overview, .wrap > section > .chart, .idea-block > figure, .idea-block > .ba,
+.wrap > section > .stepper, .wrap > section > .pq-list, .wrap > section > .cq-list, .wrap > section > .ref-list { margin-top: 48px; }
+.wrap > section > figure + figcaption, .wrap > section > .overview + figcaption, .wrap > section > .chart + figcaption { margin-top: 16px; }
+
+
+/* ---------- header ---------- */
+.bluf { font-size: 1.32rem; line-height: 1.55; color: var(--ink); }
+.wrap > header > h1 + .bluf { margin-top: 28px; }
+.idea-index { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 28px; }
+.wrap > header > .idea-index { margin-top: 40px; }
+.idea-index a { display: grid; gap: 2px; text-decoration: none; font: 500 16px/1.35 var(--font-ui); color: var(--ink); padding-top: 10px; border-top: 2px solid var(--c); }
+.idea-index a b { font: 700 15px var(--font-ui); color: var(--c-ink); }
+.idea-index a:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.wrap > header > .goals-wrap { margin-top: 40px; }
+.goals-lead { font: 600 16px var(--font-ui); color: var(--muted); }
+.goals { margin: 10px 0 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--ink-2); }
+.goals li::marker { color: var(--muted); }
+
+/* ---------- section menu: quiet, in the left margin, current section marked ---------- */
+.dd-rail { position: fixed; left: 28px; top: 72px; width: 180px; z-index: 5; font-family: var(--font-ui); }
+/* while the menu sits in the margin, wide figures stop short of it */
+@media (min-width: 1280px) { :root { --wide: min(1080px, calc(100vw - 2 * 236px)); } }
+.dd-rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.dd-rail a { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; padding: 5px 0 5px 14px; text-decoration: none;
+  color: var(--muted); font-size: 14.5px; line-height: 1.3; position: relative; transition: color .2s; }
+.dd-rail a::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: var(--line); transition: background .2s; }
+.dd-rail a small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dd-rail a .no { display: none; }
+.dd-rail a:hover { color: var(--ink); }
+.dd-rail a[aria-current="true"] { color: var(--ink); font-weight: 600; }
+.dd-rail a[aria-current="true"]::before { background: var(--ink); }
+.dd-rail a.stopped::after { content: "you stopped here"; grid-column: 1 / -1; font: 400 12.5px var(--font-ui); color: var(--muted); }
+.dd-rail .stopped-note { display: none !important; }
+.dd-keys-btn { margin: 20px 0 0 14px; padding: 0; border: 0; background: none; font: 400 13.5px var(--font-ui); color: var(--muted); cursor: pointer; }
+.dd-keys-btn:hover { color: var(--ink); }
+.dd-keys-btn kbd { margin-left: 4px; }
+@media (max-width: 1279px) {
+  .dd-rail { position: sticky; top: 0; left: auto; width: auto; margin: -72px calc(-1 * var(--gutter)) 40px; padding: 10px var(--gutter) 0;
+    background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .dd-rail ol { display: flex; gap: 22px; width: max-content; }
+  .dd-rail a { display: block; padding: 6px 0 10px; white-space: nowrap; }
+  .dd-rail a::before { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 2px; background: transparent; }
+  .dd-rail a small, .dd-rail a.stopped::after, .dd-keys-btn { display: none; }
+}
+
+/* ---------- ideas: each opens like a keynote slide ---------- */
+.idea-block { display: block; padding-top: 128px; position: relative; }
+.idea-block > h3 { position: relative; font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.14; letter-spacing: -.016em; font-weight: 600; }
+.idea-no { position: absolute; right: calc(100% + 24px); top: .05em; display: grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%;
+  border: 2px solid var(--c); color: var(--c-ink); font: 700 .62em/1 var(--font-ui); }
+.idea-name { position: absolute; right: calc(100% + 24px); top: 2.55em; width: 9em; text-align: right; font: 600 15px/1.3 var(--font-ui); color: var(--c-ink); letter-spacing: 0; }
+@media (max-width: 1100px) {
+  .idea-no { position: static; display: inline-grid; margin-right: .35em; vertical-align: .12em; }
+  .idea-name { display: none; }
+}
+.itag { font-family: var(--font-ui); }
+.itag .n { font-variant-numeric: tabular-nums; }
+
+/* problem / mechanism / effect */
+.why { display: grid; grid-template-columns: 9.5em 1fr; gap: 14px 24px; margin-bottom: 0; align-items: baseline; }
+.why dt { font: 600 15px/1.4 var(--font-ui); color: var(--muted); }
+.why dd { margin: 0; color: var(--ink-2); }
+.big { font-weight: 650; color: var(--ink); }
+.reveal { font: 400 16.5px/1.55 var(--font-ui); color: var(--ink-2); padding-top: 14px; border-top: 1px solid var(--c); }
+.reveal b { color: var(--ink); }
+
+/* before / after */
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.ba-panel svg { max-width: 100%; }
+.ba-panel { padding-top: 14px; border-top: 2px dashed var(--control); display: grid; gap: 12px; align-content: start; min-width: 0; }
+.ba-panel.new { border-top: 2px solid var(--c); }
+.ba-label { font: 600 15px var(--font-ui); color: var(--muted); }
+.ba-panel.new .ba-label { color: var(--c-ink); }
+.ba-panel svg { width: 100%; height: auto; display: block; }
+.ba-panel p { font-size: 16px; color: var(--ink-2); }
+
+/* analogy tables */
+.idea-foot { display: grid; gap: 24px; }
+.map { width: 100%; border-collapse: collapse; font: 400 16px/1.45 var(--font-ui); }
+.map caption { caption-side: top; text-align: left; font: 600 15px var(--font-ui); color: var(--ink); padding-bottom: 8px; }
+.map th { text-align: left; font: 600 13.5px var(--font-ui); color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--control); }
+.map td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.map td:first-child { color: var(--ink-2); width: 45%; }
+.map tr.breaks td { color: var(--muted); border-bottom: 0; padding-top: 12px; }
+
+/* ---------- figures ---------- */
+.overview svg, .chart svg { display: block; width: 100%; height: auto; margin-inline: auto; }
+.overview svg { max-width: 980px; }
+figcaption { font: 400 16px/1.55 var(--font-ui); color: var(--muted); }
+.narrow-only { display: none; }
+
+/* step animations: the figure leads, controls and caption under it in the text column */
+figure.anim { display: grid; gap: 18px; padding-block: 8px; border-radius: 10px; }
+figure.anim:focus-visible { outline-offset: 8px; }
+.anim-stage { display: grid; justify-items: center; }
+.anim-stage svg { width: 100%; height: auto; display: block; }
+.anim-head { order: 2; max-width: var(--text); width: 100%; margin-inline: auto; display: flex; align-items: center; }
+.anim-head .ba-label { display: none; }
+.anim-ctl { display: flex; align-items: center; gap: 8px; }
+.anim-ctl button, .st-btn, .opt, .revisit button, .ref-tools button, dialog.dd-keys button {
+  font: 500 15.5px var(--font-ui); color: var(--ink); background: var(--page); border: 1px solid var(--control); border-radius: 8px;
+  padding: 7px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
+.anim-ctl button:hover:not(:disabled), .st-btn:hover:not(:disabled), .revisit button:hover, .ref-tools button:hover, dialog.dd-keys button:hover { background: var(--tint); border-color: var(--ink); }
+.anim-ctl button:disabled, .st-btn:disabled { opacity: .38; cursor: default; }
+.anim-ctl button[data-a="play"] { min-width: 76px; background: var(--ink); color: var(--page); border-color: var(--ink); }
+.anim-ctl button[data-a="play"]:hover { background: var(--ink-2); border-color: var(--ink-2); }
+.anim-ctl button svg { width: 11px; height: 11px; display: block; }
+.anim-ctl button[data-a="back"], .anim-ctl button[data-a="next"] { padding: 9px 12px; }
+.anim-n { margin-left: 6px; font: 400 14.5px var(--font-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.anim-cap { order: 3; list-style: none; margin: 0 auto; padding: 0; max-width: var(--text); width: 100%; min-height: 3.2em;
+  font: 400 17px/1.55 var(--font-ui); color: var(--ink); }
+figure.anim [data-show], figure.anim [data-dim] { transition: opacity .5s var(--ease); }
+figure.anim .mv { transition: transform .8s var(--ease); }
+figure.anim .off { opacity: 0; }
+figure.anim .dim { opacity: .22; }
+figure.anim rect, figure.anim line, figure.anim path { transition: stroke .3s, fill .3s; }
+figure.anim .hot rect { stroke: var(--c); stroke-width: 2; }
+figure.anim .hot.edge line { stroke: var(--c); stroke-width: 2.5; }
+figure.anim .hot.edge path { fill: var(--c); }
+figure.anim .ghost { display: none; }
+figure.anim.anim-init, figure.anim.anim-init * { transition: none !important; }
+.wrap svg rect.dbl { display: none; }
+
+/* diagram text in idea colours uses the readable shade */
+.wrap svg text[style*="var(--i1)"] { fill: var(--i1-ink); }
+.wrap svg text[style*="var(--i2)"] { fill: var(--i2-ink); }
+.wrap svg text[style*="var(--i3)"] { fill: var(--i3-ink); }
+.wrap svg text[style*="var(--i4)"] { fill: var(--i4-ink); }
+
+/* ---------- story stepper: inside the text column ---------- */
+.stepper { display: grid; gap: 28px; }
+.st-head { display: grid; gap: 16px; }
+.st-dots { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.st-dot { display: flex; align-items: center; gap: 8px; font: 500 15px var(--font-ui); color: var(--muted); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.st-dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c); flex: none; }
+.st-dot[aria-current="step"] { color: var(--ink); font-weight: 600; }
+.st-dot[aria-current="step"]::before { background: var(--c); }
+.st-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-step { display: grid; gap: 14px; min-width: 0; max-width: var(--text); }
+.st-step h3 { font-size: 1.5rem; }
+.st-step > .itag { font: 600 15px var(--font-ui); color: var(--c-ink); }
+.st-step > .itag .n { margin-right: 6px; }
+.st-step p { color: var(--ink-2); }
+.st-step ul { margin: 0; padding-left: 1.1em; color: var(--ink-2); display: grid; gap: 8px; }
+.stepper.all .st-step + .st-step { margin-top: 48px; }
+.flowline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 400 15px var(--font-ui); }
+.flowline span { border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; background: var(--page); }
+.flowline span.hl { border: 2px solid var(--c); }
+.flowline i { font-style: normal; color: var(--muted); }
+.newline { font: 400 16px/1.55 var(--font-ui); color: var(--ink-2); }
+.newline b { color: var(--c-ink); }
+
+/* ---------- guesses and check-yourself ---------- */
+.pq-list, .cq-list { display: grid; gap: 44px; }
+.pq, .cq { display: grid; gap: 14px; }
+.pq-q { font: 600 19px/1.5 var(--font-read); color: var(--ink); }
+.opts { display: grid; gap: 8px; }
+.opt { display: block; position: relative; text-align: left; width: 100%; padding: 12px 16px 12px 46px; border-color: var(--line); font-weight: 400; font-size: 17px; }
+.opt::before { content: ""; position: absolute; left: 16px; top: 50%; margin-top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--control); box-sizing: border-box; }
+.opt:hover:not(:disabled) { border-color: var(--control); background: var(--tint); }
+.opt[aria-pressed="true"] { border-color: var(--ink); }
+.opt[aria-pressed="true"]::before { border: 5px solid var(--ink); }
+.opt:disabled { cursor: default; }
+.opt.right { background: var(--ok-tint); border-color: var(--ok); color: var(--ink); }
+.opt.right::before { border: 5px solid var(--ok); }
+.opt.wrong { background: var(--no-tint); text-decoration: line-through; text-decoration-color: var(--muted); }
+.opt.wrong::before { border-style: dashed; border-color: var(--muted); }
+.opt[disabled]:not(.right):not(.wrong) { color: var(--muted); }
+.pq-note { font: 400 15px var(--font-ui); color: var(--muted); }
+.cq-fb { font: 400 16.5px/1.55 var(--font-ui); color: var(--ink-2); padding-top: 12px; border-top: 1px solid var(--c); }
+.cq-fb .why-not { margin: 8px 0 0; }
+.cq-fb a { color: var(--c-ink); font-weight: 600; }
+.cq .missed { font: 600 13px var(--font-ui); color: var(--muted); margin-right: 8px; }
+.score { font: 500 17px var(--font-ui); color: var(--ink); }
+.selfx { display: grid; gap: 12px; }
+.selfx .pq-q { display: block; }
+.selfx textarea { width: 100%; min-height: 110px; resize: vertical; font: 400 17px/1.5 var(--font-read); color: var(--ink); background: var(--page);
+  border: 1px solid var(--control); border-radius: 8px; padding: 12px 14px; }
+.selfx details summary { list-style: none; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font: 500 16px var(--font-ui); color: var(--ink); }
+.selfx details summary::-webkit-details-marker { display: none; }
+.selfx details summary::before { content: ""; width: 12px; height: 12px; flex: none;
+  background: linear-gradient(currentColor, currentColor) center / 12px 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 12px no-repeat; }
+.selfx details[open] summary::before { background-size: 12px 1.5px, 1.5px 0; }
+.selfx details.locked summary { color: var(--muted); }
+.selfx details p { margin-top: 10px; font-size: 17px; color: var(--ink-2); }
+.revisit { max-width: var(--text); margin: 40px auto 0; padding: 18px 22px; border: 1px solid var(--control); border-radius: 10px; font: 400 17px/1.55 var(--font-ui); }
+.revisit .revisit-ctl { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.revisit [data-go] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+
+/* ---------- term strip and recap ---------- */
+#picture dl.why { grid-template-columns: 11em 1fr; gap: 10px 24px; }
+#picture dl.why dt { color: var(--ink); }
+#picture dl.why dd { font: 400 17px/1.5 var(--font-ui); }
+.recap-lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.recap-lines li { display: grid; grid-template-columns: 13em 1fr; gap: 24px; padding: 14px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+.recap-lines li:last-child { border-bottom: 1px solid var(--line); }
+.recap-lines .itag { font: 600 16px var(--font-ui); color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
+.recap-lines .itag .n { color: var(--c-ink); }
+
+/* ---------- reference ---------- */
+.ref-tools { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ref-list { display: grid; }
+details.ref { border-top: 1px solid var(--line); }
+details.ref:last-child { border-bottom: 1px solid var(--line); }
+details.ref > summary { list-style: none; display: grid; grid-template-columns: 12em minmax(0, 1fr) 20px; gap: 20px; align-items: baseline;
+  padding: 18px 4px; cursor: pointer; font: 400 17.5px/1.4 var(--font-ui); color: var(--ink); }
+details.ref > summary::-webkit-details-marker { display: none; }
+details.ref > summary::after { content: ""; width: 14px; height: 14px; align-self: center; justify-self: end;
+  background: linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 14px no-repeat;
+  transition: background-size .25s var(--ease); }
+details.ref[open] > summary::after { background-size: 14px 1.5px, 1.5px 0; }
+details.ref > summary:hover { background: var(--tint); }
+details.ref > summary .itag { font: 600 14.5px var(--font-ui); color: var(--c-ink); display: flex; gap: 8px; }
+details.ref.i0 > summary .itag { color: var(--muted); }
+details.ref.i0 > summary .itag .n { display: none; }
+details.ref > summary > span:not(.itag) { font-weight: 500; }
+details.ref > :not(summary) { padding: 8px 4px 40px; font-size: 17px; }
+.ref-body > * + *, details.ref > section > * + * { margin-top: 18px; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; }
+.ref-body { min-width: 0; overflow-x: auto; }
+.ref-body code { overflow-wrap: anywhere; }
+.wrap table:not(.map) { width: 100%; border-collapse: collapse; font: 400 15.5px/1.45 var(--font-ui); }
+.wrap table:not(.map) th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); padding: 8px 14px 8px 0; border-bottom: 1px solid var(--control); vertical-align: bottom; }
+.wrap table:not(.map) td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num { font-family: var(--font-mono); font-size: .92em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.bad { color: var(--muted); } td.good { color: var(--ok); }
+.k { color: var(--i1-ink); } .s { color: var(--i2-ink); } .c { color: var(--muted); }
+
+/* reference components for design-doc content: tiers, boxes, panels, flows, phases */
+.arch, .pipe, .timeline, .path { display: grid; gap: 12px; }
+.tier { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; }
+.tier-label { font: 600 14px var(--font-ui); color: var(--muted); padding-top: 10px; }
+.boxes, .row { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.row { justify-content: center; }
+.box, .chip { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--tint); min-width: 0; font: 400 15px/1.4 var(--font-ui); }
+.chip { flex: 0 1 auto; text-align: center; }
+.box b, .chip b { display: block; font-weight: 600; }
+.box span, .chip small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.box.port, .chip.core { border-color: var(--i1); }
+.box.pg, .chip.out { border-color: var(--pg); }
+.box.mq, .chip.exec { border-style: dashed; }
+.arrow, .down { text-align: center; color: var(--muted); font: 400 14px var(--font-ui); }
+.tag-new { font: 600 12px var(--font-ui); color: var(--i1-ink); border: 1px solid var(--i1); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+.compare, .strategies, .io { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.panel { display: grid; gap: 10px; align-content: start; min-width: 0; padding-top: 14px; border-top: 2px solid var(--line); font: 400 16px/1.5 var(--font-ui); }
+.panel h3 { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; }
+.panel ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.pill { font: 500 12.5px var(--font-mono); border-radius: 4px; padding: 1px 7px; background: var(--tint); color: var(--ink-2); }
+.ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.idea { display: grid; gap: 8px; align-content: start; font: 400 16px/1.5 var(--font-ui); }
+.idea p { color: var(--ink-2); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { font: 500 15px var(--font-ui); border: 1px solid var(--control); background: var(--page); color: var(--ink); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.flow { display: grid; }
+.step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; }
+.rail { display: flex; flex-direction: column; align-items: center; }
+.dot { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 600 13px var(--font-ui); flex: none; background: var(--page); }
+.dot.pg { border-color: var(--pg); color: var(--pg); }
+.rail::after { content: ""; flex: 1; width: 1.5px; background: var(--line); margin-block: 4px; }
+.step:last-child .rail::after { display: none; }
+.step-body { padding-bottom: 24px; display: grid; gap: 8px; min-width: 0; font: 400 16px/1.55 var(--font-ui); }
+.step-body h4 { font: 600 17px var(--font-ui); }
+.where { font: 400 13.5px var(--font-mono); color: var(--muted); }
+.tx { border: 1.5px dashed var(--pg); border-radius: 10px; padding: 16px 16px 0; margin-bottom: 24px; }
+.tx-label { font: 600 14px var(--font-ui); color: var(--pg); margin-bottom: 12px; }
+.io > div { display: grid; gap: 6px; min-width: 0; }
+.io-label { font: 600 14px var(--font-ui); color: var(--muted); }
+.note { font: 400 15.5px/1.55 var(--font-ui); color: var(--muted); }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.kind { font: 400 13.5px var(--font-mono); border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; }
+.kind.new { border-color: var(--i1); color: var(--i1-ink); border-style: dashed; }
+.timeline svg, .path svg { display: block; width: 100%; height: auto; }
+.phases, .layers4 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.layers4 { grid-template-columns: repeat(4, 1fr); }
+.phase { display: grid; gap: 6px; align-content: start; font: 400 15px/1.45 var(--font-ui); padding-top: 12px; border-top: 2px solid var(--line); }
+.phase .n { font: 600 13px var(--font-ui); color: var(--muted); }
+.phase p { color: var(--muted); }
+.share { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.share i { display: block; height: 100%; background: var(--ink); }
+.status { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.stat { display: grid; gap: 4px; }
+.stat b { font: 600 1.6rem var(--font-read); font-variant-numeric: tabular-nums; }
+.stat span { font: 400 14.5px var(--font-ui); color: var(--muted); }
+
+/* ---------- keyboard: skip link, dialog ---------- */
+.dd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dd-skip { position: absolute; left: 16px; top: -60px; z-index: 50; padding: 10px 14px; background: var(--ink); color: var(--page); font: 600 15px var(--font-ui); text-decoration: none; border-radius: 8px; }
+.dd-skip:focus { top: 12px; }
+header[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus { outline: none; }
+h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible { outline: 2px solid var(--line); outline-offset: 8px; }
+kbd { font: 500 .8em var(--font-mono); padding: 1px 6px; border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 4px; background: var(--page); color: var(--ink); }
+dialog.dd-keys { max-width: 560px; width: calc(100% - 32px); padding: 28px 32px 24px; border: 1px solid var(--control); border-radius: 14px; background: var(--page); color: var(--ink);
+  box-shadow: 0 24px 60px -12px rgb(0 0 0 / .25); font-family: var(--font-ui); }
+dialog.dd-keys::backdrop { background: rgb(20 22 25 / .35); }
+dialog.dd-keys h2 { font-size: 1.35rem; margin-bottom: 14px; }
+dialog.dd-keys table { width: 100%; border-collapse: collapse; font-size: 16px; }
+dialog.dd-keys td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+dialog.dd-keys td:first-child { width: 150px; white-space: nowrap; }
+dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 900px) {
+  .compare, .strategies, .io, .ideas { grid-template-columns: minmax(0, 1fr); }
+  .phases { grid-template-columns: 1fr 1fr; } .layers4, .status { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 680px) {
+  :root { --gutter: 18px; }
+  body { font-size: 18px; }
+  .wrap > section { padding-top: 96px; }
+  .idea-block { padding-top: 88px; }
+  .why, #picture dl.why, .recap-lines li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .why dd + dt { margin-top: 10px; }
+  .ba { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .tier { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  details.ref > summary { grid-template-columns: minmax(0, 1fr) 20px; gap: 6px 12px; }
+  details.ref > summary .itag, details.ref > summary > span:not(.itag) { grid-column: 1; }
+  details.ref > summary::after { grid-column: 2; grid-row: 1 / span 2; }
+  .wide-only { display: none; }
+  .narrow-only { display: block; }
+  .anim-stage { display: block; overflow-x: auto; justify-items: start; }
+  .anim-stage svg { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+
+</style>
+</head>
+<body>
+<a class="dd-skip" href="#content">Skip to content</a>
+<div class="wrap">
+<nav class="dd-rail" aria-label="Sections"><ol><li><a href="#guess"><span class="lbl">Three guesses</span><small>1 min</small></a></li><li><a href="#picture"><span class="lbl">The whole picture</span><small>1 min</small></a></li><li><a href="#ideas"><span class="lbl">Four ideas</span><small>5 min</small></a></li><li><a href="#story"><span class="lbl">One run</span><small>2 min</small></a></li><li><a href="#timing"><span class="lbl">Timing</span><small>1 min</small></a></li><li><a href="#check"><span class="lbl">Check yourself</span><small>2 min</small></a></li><li><a href="#recap"><span class="lbl">Recap</span></a></li><li><a href="#reference"><span class="lbl">Reference</span><small>as needed</small></a></li></ol><p class="stopped-note" hidden>The menu marks where you stopped last time.</p></nav>
+
+<header id="content" tabindex="-1">
+  <h1>Raft: how a cluster agrees on one log</h1>
+  <p class="bluf">Raft keeps the same log of commands on every server of a cluster. One leader appends each client command to its log and copies it to the followers; an entry is committed once a majority of servers store it. Elections also need a majority, and voters refuse candidates with less up-to-date logs, so every new leader already holds every committed entry.</p>
+  <ol class="idea-index" aria-label="The ideas of this page"><li class="i1"><a href="#idea1"><b>1</b><span>Leader election</span></a></li><li class="i2"><a href="#idea2"><b>2</b><span>Log replication</span></a></li><li class="i3"><a href="#idea3"><b>3</b><span>Majorities</span></a></li><li class="i4"><a href="#idea4"><b>4</b><span>Election restriction</span></a></li></ol>
+  <div class="goals-wrap">
+    <p class="goals-lead">After about ten minutes you can:</p>
+    <ul class="goals">
+      <li>say what a five-server cluster does after its leader crashes, and why it has no leader for about one election timeout,</li>
+      <li>tell which side of a network partition keeps committing writes and what happens to writes on the other side,</li>
+      <li>explain why five servers survive two failures but not three,</li>
+      <li>explain why a write the leader confirmed to a client is still there after any number of leader changes.</li>
+    </ul>
+  </div>
+</header>
+
+<section id="guess" data-time="1 min">
+  <h2>Three guesses</h2>
+  <p>Pick an answer before reading on, even if you have no idea. Each answer is revealed in the idea it belongs to.</p>
+  <div class="pq-list">
+    <div class="pq" data-pq="q1">
+      <div class="pq-q">1. The leader of a five-server cluster crashes. How do the other four decide who leads next?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">The server with the lowest id takes over at once</button>
+        <button class="opt" data-v="b">The first one whose random timer runs out asks for votes</button>
+        <button class="opt" data-v="c">They wait until an operator promotes a new leader</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q2">
+      <div class="pq-q">2. A network partition cuts the leader and one follower off from the other three servers. What happens to writes the old leader accepts?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">They commit on two servers and merge later</button>
+        <button class="opt" data-v="b">Both sides commit writes until the network heals</button>
+        <button class="opt" data-v="c">They never commit; the other three elect a leader</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q3">
+      <div class="pq-q">3. An entry is stored on three of five servers when the leader crashes. Can a server that lacks the entry become the next leader?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">No, the servers holding the entry refuse it</button>
+        <button class="opt" data-v="b">Yes, if its election timeout runs out first</button>
+        <button class="opt" data-v="c">Yes, and it copies the entry from the others</button>
+      </div>
+    </div>
+  </div>
+  <p class="pq-note">Your guesses stay in this browser tab only.</p>
+</section>
+
+<section id="picture" data-rail="The whole picture" data-time="1 min">
+  <h2>A five-server cluster</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 640 296" role="img" aria-label="A cluster of five servers in term 2. S1 is the leader (idea 1) and sends AppendEntries to S2 to S5 (idea 2). Entry 4 is on S1, S2 and S3, a majority, so it is committed (idea 3). S4 and S5 lack entry 4, so neither can win the next election (idea 4)."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="196" y="20" text-anchor="end" style="font:600 11px var(--font-ui);fill:var(--muted)">log index</text><text x="219.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="259.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="299.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="339.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><g><line x1="32" y1="48.0" x2="16" y2="48.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="16" y1="48.0" x2="16" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="16" y1="122.0" x2="26" y2="122.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,122.0 L25,118.5 L25,125.5 z" fill="var(--muted)"/><line x1="16" y1="170.0" x2="26" y2="170.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,170.0 L25,166.5 L25,173.5 z" fill="var(--muted)"/><line x1="16" y1="218.0" x2="26" y2="218.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,218.0 L25,214.5 L25,221.5 z" fill="var(--muted)"/><line x1="16" y1="266.0" x2="26" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,266.0 L25,262.5 L25,269.5 z" fill="var(--muted)"/></g><g><rect x="32" y="30" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="52.0" style="font-weight:600">S1</text><g><text x="64" y="52.0" style="fill:var(--ink-2)">leader, term 2</text></g><text x="170" y="53.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text></g><g><rect x="32" y="104" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="126.0" style="font-weight:600">S2</text><g><text x="64" y="126.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="32" y="152" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="174.0" style="font-weight:600">S3</text><g><text x="64" y="174.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="32" y="200" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="222.0" style="font-weight:600">S4</text><g><text x="64" y="222.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="32" y="248" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="270.0" style="font-weight:600">S5</text><g><text x="64" y="270.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="204" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="204.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="222.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="204.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="222.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="204.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="222.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="252.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="270.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="252.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="270.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="252.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="270.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="324" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="339.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="324" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="339.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="324" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="339.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><text x="46" y="93" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text><text x="60" y="92" style="font-size:12px">AppendEntries: entries and heartbeats</text><path d="M374,30 h6 v158 h-6" fill="none" stroke="var(--i3)" stroke-width="2"/><text x="398" y="110" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text><text x="414" y="92" style="font-size:12px">entry 4 is on S1, S2 and S3:</text><text x="414" y="109" style="font-size:12px">3 of 5 servers, a majority,</text><text x="414" y="126" style="font-size:12px">so it is committed</text><path d="M374,200 h6 v84 h-6" fill="none" stroke="var(--i4)" stroke-width="2"/><text x="398" y="247" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text><text x="414" y="229" style="font-size:12px">S4 and S5 lack entry 4,</text><text x="414" y="246" style="font-size:12px">so neither can win</text><text x="414" y="263" style="font-size:12px">the next election</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 419" role="img" aria-label="A cluster of five servers in term 2: S1 leads (idea 1) and sends AppendEntries (idea 2); entry 4 is on a majority and committed (idea 3); S4 and S5 lack it and cannot win the next election (idea 4)."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="24" y="14" style="font:600 11px var(--font-ui);fill:var(--muted)">term 2</text><text x="171.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="205.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="239.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="273.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><g><line x1="24" y1="44.0" x2="10" y2="44.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="10" y1="44.0" x2="10" y2="260.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="10" y1="116.0" x2="18" y2="116.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,116.0 L17,112.5 L17,119.5 z" fill="var(--muted)"/><line x1="10" y1="164.0" x2="18" y2="164.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,164.0 L17,160.5 L17,167.5 z" fill="var(--muted)"/><line x1="10" y1="212.0" x2="18" y2="212.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,212.0 L17,208.5 L17,215.5 z" fill="var(--muted)"/><line x1="10" y1="260.0" x2="18" y2="260.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,260.0 L17,256.5 L17,263.5 z" fill="var(--muted)"/></g><g><rect x="24" y="26" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="48.0" style="font-weight:600">S1</text><g><text x="56" y="48.0" style="fill:var(--ink-2)">leader</text></g><text x="132" y="49.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text></g><g><rect x="24" y="98" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="120.0" style="font-weight:600">S2</text><g><text x="56" y="120.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="24" y="146" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="168.0" style="font-weight:600">S3</text><g><text x="56" y="168.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="24" y="194" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="216.0" style="font-weight:600">S4</text><g><text x="56" y="216.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="24" y="242" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="264.0" style="font-weight:600">S5</text><g><text x="56" y="264.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="158" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="199.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="216.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="199.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="216.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="199.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="216.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="247.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="264.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="247.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="264.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="247.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="264.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="260" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="273.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="260" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="273.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="260" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="273.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><text x="36" y="85" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text><text x="50" y="84" style="font-size:12px">AppendEntries: entries, heartbeats</text><path d="M302,26 h6 v156 h-6" fill="none" stroke="var(--i3)" stroke-width="2"/><text x="326" y="109" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text><path d="M302,194 h6 v84 h-6" fill="none" stroke="var(--i4)" stroke-width="2"/><text x="326" y="241" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text><text x="14" y="313" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text><text x="30" y="312" style="font-size:12.5px">S1 is leader of term 2</text><text x="14" y="340" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text><text x="30" y="339" style="font-size:12.5px">entry 4 is on 3 of 5 servers, a majority,</text><text x="30" y="356" style="font-size:12.5px">so it is committed</text><text x="14" y="384" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text><text x="30" y="383" style="font-size:12.5px">S4 and S5 lack entry 4, so neither</text><text x="30" y="400" style="font-size:12.5px">can win the next election</text>
+</g></svg></div>
+  </figure>
+  <figcaption>The running example of this page: servers S1 to S5 in term 2, with the client command <code>set x to 3</code> as entry 4. Each square is a log entry, the number in it is the term in which the entry was created. Each idea number keeps its colour on the whole page. Every rule and number comes from the Raft paper by Ongaro and Ousterhout, linked under Reference.</figcaption>
+  <dl class="why">
+    <dt>Leader</dt><dd>the one server that accepts client commands, appends them to its log and sends them to the others. At most one per term.</dd>
+    <dt>Follower</dt><dd>a passive server. It answers the leader's AppendEntries messages (new entries, or none as a heartbeat) and candidates' RequestVote messages, and sends no requests of its own.</dd>
+    <dt>Candidate</dt><dd>a follower that heard nothing from a leader for its election timeout and now asks the others for votes.</dd>
+    <dt>Term</dt><dd>a numbered period (1, 2, 3, ...) that starts with an election. Every message carries the sender's term; a server that sees a newer term adopts it and becomes a follower.</dd>
+    <dt>Log entry</dt><dd>one client command at a numbered position (index) in the log, marked with the term in which the leader received it.</dd>
+    <dt>Committed</dt><dd>stored on a majority of servers, so it is safe to apply to the state machine (a hash table, for example) and to answer the client.</dd>
+  </dl>
+</section>
+
+<section id="ideas" data-time="5 min">
+  <h2>Four ideas</h2>
+  <p>Ideas 1 and 2 are the normal machinery: electing a leader and copying its log. Ideas 3 and 4 are why that machinery stays correct when servers crash or the network splits.</p>
+
+  <article class="idea-block i1" id="idea1" data-name="Leader election">
+    <h3><span class="idea-no" aria-hidden="true">1</span>Leader election</h3>
+    <figure class="anim" aria-label="Small example: S1 crashes, S3 times out first and is elected leader of term 3">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 340 302" role="img" aria-label="Five servers. S1 crashes; S3 has the shortest random election timeout, asks for votes, gets a majority and leads term 3."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<g data-show="1-4"><text x="132" y="12" style="font:600 11px var(--font-ui);fill:var(--muted)">random election timeout</text></g><g data-show="0-1"><line x1="20" y1="42.0" x2="8" y2="42.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="42.0" x2="8" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="98.0" x2="14" y2="98.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,98.0 L13,94.5 L13,101.5 z" fill="var(--muted)"/><line x1="8" y1="154.0" x2="14" y2="154.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,154.0 L13,150.5 L13,157.5 z" fill="var(--muted)"/><line x1="8" y1="210.0" x2="14" y2="210.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,210.0 L13,206.5 L13,213.5 z" fill="var(--muted)"/><line x1="8" y1="266.0" x2="14" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,266.0 L13,262.5 L13,269.5 z" fill="var(--muted)"/></g><g data-show="2-4"><line x1="20" y1="154.0" x2="8" y2="154.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="42.0" x2="8" y2="266.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="42.0" x2="14" y2="42.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,42.0 L13,38.5 L13,45.5 z" fill="var(--c)"/><line x1="8" y1="98.0" x2="14" y2="98.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,98.0 L13,94.5 L13,101.5 z" fill="var(--c)"/><line x1="8" y1="210.0" x2="14" y2="210.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,210.0 L13,206.5 L13,213.5 z" fill="var(--c)"/><line x1="8" y1="266.0" x2="14" y2="266.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,266.0 L13,262.5 L13,269.5 z" fill="var(--c)"/></g><g data-show="4"><line x1="20" y1="154.0" x2="8" y2="154.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="42.0" x2="8" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="42.0" x2="14" y2="42.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,42.0 L13,38.5 L13,45.5 z" fill="var(--muted)"/><line x1="8" y1="98.0" x2="14" y2="98.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,98.0 L13,94.5 L13,101.5 z" fill="var(--muted)"/><line x1="8" y1="210.0" x2="14" y2="210.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,210.0 L13,206.5 L13,213.5 z" fill="var(--muted)"/><line x1="8" y1="266.0" x2="14" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,266.0 L13,262.5 L13,269.5 z" fill="var(--muted)"/></g><g data-dim="1"><rect x="20" y="24" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="46.0" style="font-weight:600">S1</text><g data-show="0-1"><text x="52" y="46.0" style="fill:var(--ink-2)">leader</text></g><g data-show="1"><text x="52" y="46.0" style="fill:var(--ink-2)">crashed</text></g></g><g><rect x="20" y="80" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="102.0" style="font-weight:600">S2</text><g><text x="52" y="102.0" style="fill:var(--ink-2)">follower</text></g></g><g data-hot="2-5"><rect x="20" y="136" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="158.0" style="font-weight:600">S3</text><g data-show="0-2"><text x="52" y="158.0" style="fill:var(--ink-2)">follower</text></g><g data-show="2-4"><text x="52" y="158.0" style="fill:var(--ink-2)">candidate</text></g><g data-show="4"><text x="52" y="158.0" style="fill:var(--ink-2)">leader</text></g></g><g><rect x="20" y="192" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="214.0" style="font-weight:600">S4</text><g><text x="52" y="214.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="20" y="248" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="270.0" style="font-weight:600">S5</text><g><text x="52" y="270.0" style="fill:var(--ink-2)">follower</text></g></g><g data-show="1-4"><rect x="132" y="93.0" width="150" height="10" rx="2" fill="none" stroke="var(--line)"/><g><rect x="132" y="93.0" width="105.0" height="10" rx="2" fill="var(--control)" stroke="var(--control)"/></g><text x="292" y="102.0" style="font-size:11px;fill:var(--ink-2)">210 ms</text></g><g data-show="1-4"><rect x="132" y="149.0" width="150" height="10" rx="2" fill="none" stroke="var(--line)"/><g data-hot="2-4"><rect x="132" y="149.0" width="80.0" height="10" rx="2" fill="var(--control)" stroke="var(--control)"/></g><text x="292" y="158.0" style="font-size:11px;fill:var(--ink-2)">160 ms</text></g><g data-show="1-4"><rect x="132" y="205.0" width="150" height="10" rx="2" fill="none" stroke="var(--line)"/><g><rect x="132" y="205.0" width="140.0" height="10" rx="2" fill="var(--control)" stroke="var(--control)"/></g><text x="292" y="214.0" style="font-size:11px;fill:var(--ink-2)">280 ms</text></g><g data-show="1-4"><rect x="132" y="261.0" width="150" height="10" rx="2" fill="none" stroke="var(--line)"/><g><rect x="132" y="261.0" width="120.0" height="10" rx="2" fill="var(--control)" stroke="var(--control)"/></g><text x="292" y="270.0" style="font-size:11px;fill:var(--ink-2)">240 ms</text></g><g data-show="0-1"><text x="132" y="72" style="font-size:11px;fill:var(--ink-2)">sends heartbeats to S2-S5</text></g><g data-show="0-1"><text x="132" y="128" style="font-size:11px;fill:var(--ink-2)">term 2, timer reset</text></g><g data-show="3-4"><text x="132" y="128" style="font-size:11px;fill:var(--ink-2)">term 3, voted for S3</text></g><g data-show="4"><text x="132" y="128" style="font-size:11px;fill:var(--ink-2)">term 3, timer reset</text></g><g data-show="0-1"><text x="132" y="184" style="font-size:11px;fill:var(--ink-2)">term 2, timer reset</text></g><g data-show="0-1"><text x="132" y="240" style="font-size:11px;fill:var(--ink-2)">term 2, timer reset</text></g><g data-show="3-4"><text x="132" y="240" style="font-size:11px;fill:var(--ink-2)">term 3, voted for S3</text></g><g data-show="4"><text x="132" y="240" style="font-size:11px;fill:var(--ink-2)">term 3, timer reset</text></g><g data-show="0-1"><text x="132" y="296" style="font-size:11px;fill:var(--ink-2)">term 2, timer reset</text></g><g data-show="3-4"><text x="132" y="296" style="font-size:11px;fill:var(--ink-2)">term 3, voted for S3</text></g><g data-show="4"><text x="132" y="296" style="font-size:11px;fill:var(--ink-2)">term 3, timer reset</text></g><g data-show="2-3"><text x="132" y="184" style="font-size:11px;fill:var(--c)">term 3, votes for itself, RequestVote</text></g><g data-show="3-4"><text x="132" y="184" style="font-size:11px;fill:var(--c)">4 votes of 5, 3 needed</text></g><g data-show="4"><text x="132" y="184" style="font-size:11px;fill:var(--c)">leader of term 3, sends heartbeats</text></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>S1 is leader of term 2. Its heartbeats, AppendEntries without entries, reset each follower's election timer.</li>
+      <li>S1 crashes and the heartbeats stop. Each follower's timer runs out after its own random timeout between 150 and 300 ms.</li>
+      <li>S3 has the shortest timeout, 160 ms. It becomes a candidate, starts term 3, votes for itself and sends RequestVote to all other servers.</li>
+      <li>S2, S4 and S5 have not voted in term 3 yet, so each votes for S3. A server votes at most once per term. S3 needed 3 votes, a majority of all five servers, crashed S1 included.</li>
+      <li>S3 is leader of term 3. Its heartbeats reach the others before their timers run out, so nobody else starts an election.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>When the leader stops, a follower must take over, but two servers must never lead in the same term.</dd>
+      <dt>Mechanism</dt><dd>A follower that hears no heartbeat for its election timeout starts the next term as a candidate, votes for itself and sends RequestVote. Each server votes once per term; votes from a majority make a leader. Rejected: ranked candidates, the authors' first design, which kept producing availability corner cases.</dd>
+      <dt>Number</dt><dd><span class="big">150-300 ms</span> suggested election timeout. Without randomness, elections in the authors' tests took over 10 s because split votes kept repeating.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q1" data-ok="b">Answer: the first follower whose election timeout runs out becomes a candidate and asks for votes. The timeouts are random, so usually one server goes first and wins before the others time out.</div>
+  </article>
+
+  <article class="idea-block i2" id="idea2" data-name="Log replication">
+    <h3><span class="idea-no" aria-hidden="true">2</span>Log replication</h3>
+    <figure class="anim" aria-label="Small example: entry 4 with set x to 3 is replicated to a majority and committed">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 340 300" role="img" aria-label="Five logs. S1 appends entry 4, sends it with AppendEntries, S2 and S3 store it, and with 3 of 5 servers it is committed."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="124" y="12" text-anchor="end" style="font:600 11px var(--font-ui);fill:var(--muted)">log index</text><text x="144.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="174.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="204.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="234.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><g data-show="2-3"><line x1="20" y1="40.0" x2="8" y2="40.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="264.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--c)"/><line x1="8" y1="152.0" x2="14" y2="152.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,152.0 L13,148.5 L13,155.5 z" fill="var(--c)"/><line x1="8" y1="208.0" x2="14" y2="208.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,208.0 L13,204.5 L13,211.5 z" fill="var(--c)"/><line x1="8" y1="264.0" x2="14" y2="264.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,264.0 L13,260.5 L13,267.5 z" fill="var(--c)"/></g><g data-show="5"><line x1="20" y1="40.0" x2="8" y2="40.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="264.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--muted)"/><line x1="8" y1="152.0" x2="14" y2="152.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,152.0 L13,148.5 L13,155.5 z" fill="var(--muted)"/><line x1="8" y1="208.0" x2="14" y2="208.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,208.0 L13,204.5 L13,211.5 z" fill="var(--muted)"/><line x1="8" y1="264.0" x2="14" y2="264.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,264.0 L13,260.5 L13,267.5 z" fill="var(--muted)"/></g><g><rect x="20" y="22" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="44.0" style="font-weight:600">S1</text><g><text x="52" y="44.0" style="fill:var(--ink-2)">leader</text></g></g><g><rect x="20" y="78" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="100.0" style="font-weight:600">S2</text><g><text x="52" y="100.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="20" y="134" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="156.0" style="font-weight:600">S3</text><g><text x="52" y="156.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="20" y="190" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="212.0" style="font-weight:600">S4</text><g><text x="52" y="212.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="20" y="246" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="268.0" style="font-weight:600">S5</text><g><text x="52" y="268.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="132" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g data-show="1-4"><rect x="222" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="234.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="4"><rect x="222" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="3-4"><rect x="222" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="234.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="4"><rect x="222" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="3-4"><rect x="222" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="234.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="4"><rect x="222" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="5"><rect x="222" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="5"><rect x="222" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="0-1"><text x="132" y="70" style="font-size:11px;fill:var(--ink-2)">client sends set x to 3</text></g><g data-show="1-2"><text x="132" y="70" style="font-size:11px;fill:var(--c)">appends entry 4 of term 2</text></g><g data-show="2-4"><text x="132" y="70" style="font-size:11px;fill:var(--c)">sends AppendEntries with entry 4</text></g><g data-show="4-5"><text x="132" y="70" style="font-size:11px;fill:var(--c)">committed: applies x = 3, replies</text></g><g data-show="5"><text x="132" y="70" style="font-size:11px;fill:var(--ink-2)">sends commit index 4, retries S4, S5</text></g><g data-show="3-4"><text x="132" y="126" style="font-size:11px;fill:var(--ink-2)">stores entry 4, replies</text></g><g data-show="3-5"><text x="132" y="182" style="font-size:11px;fill:var(--ink-2)">stores entry 4, replies</text></g><g data-show="4-5"><text x="132" y="126" style="font-size:11px;fill:var(--c)">3 of 5 store it: committed</text></g><g data-show="5"><text x="132" y="126" style="font-size:11px;fill:var(--ink-2)">applies x = 3</text></g><g data-show="5"><text x="132" y="182" style="font-size:11px;fill:var(--ink-2)">applies x = 3</text></g><g data-show="3-5"><text x="132" y="238" style="font-size:11px;fill:var(--ink-2)">slow, no reply yet</text></g><g data-show="3-5"><text x="132" y="294" style="font-size:11px;fill:var(--ink-2)">no reply yet</text></g><g data-show="5"><text x="132" y="238" style="font-size:11px;fill:var(--ink-2)">catches up, applies x = 3</text></g><g data-show="5"><text x="132" y="294" style="font-size:11px;fill:var(--ink-2)">catches up, applies x = 3</text></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>S1, leader of term 2, receives <code>set x to 3</code> from a client. All five logs hold entries 1-3, each from term 1.</li>
+      <li>S1 appends the command to its own log as entry 4, marked with term 2. Dashed means not committed yet.</li>
+      <li>S1 sends AppendEntries with entry 4 to all four followers in parallel.</li>
+      <li>S2 and S3 store entry 4 and reply. S4 is slow and S5 has not answered yet.</li>
+      <li>Entry 4 is now on 3 of 5 servers, a majority, so it is committed (solid). S1 applies x = 3 to its state machine and replies to the client.</li>
+      <li>Later AppendEntries carry the commit index, the highest entry known to be committed, so followers apply entry 4 too. S1 keeps retrying until S4 and S5 store it.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>A client needs an answer as soon as its command is safe, without waiting for the slowest server.</dd>
+      <dt>Mechanism</dt><dd>The leader appends the command and sends AppendEntries to all followers in parallel. Once a majority stores the entry, it is committed: the leader applies it and replies. Each AppendEntries names the entry before the new ones; a follower without it refuses, and the leader retries one entry earlier.</dd>
+      <dt>Number</dt><dd><span class="big">1 round trip</span> to a majority per write in the normal case, so one slow follower does not slow down writes.</dd>
+    </dl>
+    
+  </article>
+
+  <article class="idea-block i3" id="idea3" data-name="Majorities">
+    <h3><span class="idea-no" aria-hidden="true">3</span>Majorities</h3>
+    <figure class="anim" aria-label="Small example: a partition splits five servers 2 to 3; only the side with 3 commits">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 340 322" role="img" aria-label="A partition puts S3 and S4 on one side and S1, S2, S5 on the other. S3 cannot commit set y to 7; S2 is elected for term 4 and commits set y to 9; after healing S3 steps down."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="124" y="12" text-anchor="end" style="font:600 11px var(--font-ui);fill:var(--muted)">log index</text><text x="144.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="174.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="204.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="234.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><text x="264.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">5</text><g data-show="1-5"><line x1="2" y1="146" x2="338" y2="146" stroke="var(--c)" stroke-width="2" stroke-dasharray="6 4"/><text x="338" y="140" text-anchor="end" style="font:600 11px var(--font-ui);fill:var(--c)">network partition</text></g><g data-show="0-1"><line x1="20" y1="40.0" x2="8" y2="40.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="286.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--muted)"/><line x1="8" y1="174.0" x2="14" y2="174.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,174.0 L13,170.5 L13,177.5 z" fill="var(--muted)"/><line x1="8" y1="230.0" x2="14" y2="230.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,230.0 L13,226.5 L13,233.5 z" fill="var(--muted)"/><line x1="8" y1="286.0" x2="14" y2="286.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,286.0 L13,282.5 L13,289.5 z" fill="var(--muted)"/></g><g data-show="2-3"><line x1="20" y1="40.0" x2="8" y2="40.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="96.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--c)"/></g><g data-show="3-5"><line x1="20" y1="230.0" x2="8" y2="230.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="174.0" x2="8" y2="286.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="174.0" x2="14" y2="174.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,174.0 L13,170.5 L13,177.5 z" fill="var(--c)"/><line x1="8" y1="286.0" x2="14" y2="286.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,286.0 L13,282.5 L13,289.5 z" fill="var(--c)"/></g><g data-show="5"><line x1="20" y1="230.0" x2="8" y2="230.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="286.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="14" y2="40.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,40.0 L13,36.5 L13,43.5 z" fill="var(--muted)"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--muted)"/><line x1="8" y1="174.0" x2="14" y2="174.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,174.0 L13,170.5 L13,177.5 z" fill="var(--muted)"/><line x1="8" y1="286.0" x2="14" y2="286.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M19.5,286.0 L13,282.5 L13,289.5 z" fill="var(--muted)"/></g><g data-hot="2-3"><rect x="20" y="22" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="44.0" style="font-weight:600">S3</text><g data-show="0-5"><text x="52" y="44.0" style="fill:var(--ink-2)">leader</text></g><g data-show="5"><text x="52" y="44.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="20" y="78" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="100.0" style="font-weight:600">S4</text><g><text x="52" y="100.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="20" y="156" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="178.0" style="font-weight:600">S1</text><g><text x="52" y="178.0" style="fill:var(--ink-2)">follower</text></g></g><g data-hot="3-5"><rect x="20" y="212" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="234.0" style="font-weight:600">S2</text><g data-show="0-3"><text x="52" y="234.0" style="fill:var(--ink-2)">follower</text></g><g data-show="3"><text x="52" y="234.0" style="fill:var(--ink-2)">leader</text></g></g><g><rect x="20" y="268" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="290.0" style="font-weight:600">S5</text><g><text x="52" y="290.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="132" y="162.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="178.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="162.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="178.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="162.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="178.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="222" y="162.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="234.0" y="178.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">2</text></g><g><rect x="132" y="218.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="234.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="218.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="234.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="218.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="234.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="222" y="218.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="234.0" y="234.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">2</text></g><g><rect x="132" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="222" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="234.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">2</text></g><g><rect x="132" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="222" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="234.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">2</text></g><g><rect x="132" y="274.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="290.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="274.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="290.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="274.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="290.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="222" y="274.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="234.0" y="290.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">2</text></g><g data-show="2-5"><rect x="252" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="264.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">3</text></g><g data-show="5"><rect x="252" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="264.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">4</text></g><g data-show="2-5"><rect x="252" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5" stroke-dasharray="3 2"/><text x="264.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">3</text></g><g data-show="5"><rect x="252" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="264.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">4</text></g><g data-show="4"><rect x="252" y="162.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="264.0" y="178.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">4</text></g><g data-show="4"><rect x="252" y="218.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="264.0" y="234.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">4</text></g><g data-show="4"><rect x="252" y="274.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="264.0" y="290.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">4</text></g><g data-show="0-2"><text x="132" y="70" style="font-size:11px;fill:var(--ink-2)">leader of term 3</text></g><g data-show="2-5"><text x="132" y="70" style="font-size:11px;fill:var(--c)">set y to 7: on 2 of 5, not committed</text></g><g data-show="5"><text x="132" y="70" style="font-size:11px;fill:var(--c)">sees term 4, steps down</text></g><g data-show="2-5"><text x="132" y="126" style="font-size:11px;fill:var(--ink-2)">stores entry 5</text></g><g data-show="5"><text x="132" y="126" style="font-size:11px;fill:var(--ink-2)">entry 5 replaced by S2&#x27;s</text></g><g data-show="3-4"><text x="132" y="260" style="font-size:11px;fill:var(--c)">term 4: votes from S1 and S5, leader</text></g><g data-show="4"><text x="132" y="260" style="font-size:11px;fill:var(--c)">set y to 9: on 3 of 5, committed</text></g><g data-show="3-4"><text x="132" y="204" style="font-size:11px;fill:var(--ink-2)">term 4, voted for S2</text></g><g data-show="3-4"><text x="132" y="316" style="font-size:11px;fill:var(--ink-2)">term 4, voted for S2</text></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>S3 leads term 3 and all five logs hold entries 1-4. The rows are grouped by which side of the coming partition each server will be on.</li>
+      <li>The network splits: S3 and S4 can still talk to each other, but not to S1, S2 and S5.</li>
+      <li>A client sends <code>set y to 7</code> to S3. S3 appends it as entry 5 and reaches only S4: 2 of 5 servers, not a majority. The entry never commits and the client gets no answer.</li>
+      <li>S1, S2 and S5 hear no heartbeats. S2 times out first, starts term 4 and gets votes from S1 and S5: 3 of 5, so it becomes leader.</li>
+      <li>A client sends <code>set y to 9</code> to S2. Entry 5 of term 4 reaches S1 and S5, a majority, so it is committed. S3 still believes it leads term 3.</li>
+      <li>The partition heals. S3 sees term 4 in S2's AppendEntries, which is newer than its own term 3, and becomes a follower. Its uncommitted entry 5 is replaced by S2's.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>A partition splits the cluster, and each side may have a server that wants to lead.</dd>
+      <dt>Mechanism</dt><dd>Votes and commits count against a majority of the full cluster, not of the servers one side can reach. Two majorities of five always share a server, so at most one side can elect a leader or commit. A common wrong belief: the old leader on the small side keeps a working copy. It accepts entries, never commits them, and steps down once it sees the newer term.</dd>
+      <dt>Number</dt><dd><span class="big">5 servers survive 2 failures</span>: a majority is 3. Three servers survive 1, and so do four, since four still need 3.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q2" data-ok="c">Answer: they never commit. The old leader reaches only 2 of 5 servers, short of a majority. The other three elect a leader for a newer term and keep committing; when the network heals, the old leader steps down and its uncommitted entries are replaced.</div>
+  </article>
+
+  <article class="idea-block i4" id="idea4" data-name="Election restriction">
+    <h3><span class="idea-no" aria-hidden="true">4</span>Election restriction</h3>
+    <figure class="anim" aria-label="Small example: S4 lacks committed entry 4 and cannot win; S3 wins and keeps it">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 340 300" role="img" aria-label="S4, missing committed entry 4, asks for votes; S2 and S3 refuse because their logs are more up-to-date; S3 later wins and keeps entry 4."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="124" y="12" text-anchor="end" style="font:600 11px var(--font-ui);fill:var(--muted)">log index</text><text x="144.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="174.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="204.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="234.0" y="12" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><g data-show="1-4"><line x1="20" y1="208.0" x2="8" y2="208.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="264.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="14" y2="40.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,40.0 L13,36.5 L13,43.5 z" fill="var(--c)"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--c)"/><line x1="8" y1="152.0" x2="14" y2="152.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,152.0 L13,148.5 L13,155.5 z" fill="var(--c)"/><line x1="8" y1="264.0" x2="14" y2="264.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,264.0 L13,260.5 L13,267.5 z" fill="var(--c)"/></g><g data-show="5"><line x1="20" y1="152.0" x2="8" y2="152.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="8" y2="264.0" stroke="var(--c)" stroke-width="1.5"/><line x1="8" y1="40.0" x2="14" y2="40.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,40.0 L13,36.5 L13,43.5 z" fill="var(--c)"/><line x1="8" y1="96.0" x2="14" y2="96.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,96.0 L13,92.5 L13,99.5 z" fill="var(--c)"/><line x1="8" y1="208.0" x2="14" y2="208.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,208.0 L13,204.5 L13,211.5 z" fill="var(--c)"/><line x1="8" y1="264.0" x2="14" y2="264.0" stroke="var(--c)" stroke-width="1.5"/><path d="M19.5,264.0 L13,260.5 L13,267.5 z" fill="var(--c)"/></g><g data-dim="0"><rect x="20" y="22" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="44.0" style="font-weight:600">S1</text><g><text x="52" y="44.0" style="fill:var(--ink-2)">crashed</text></g></g><g data-hot="4-5"><rect x="20" y="78" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="100.0" style="font-weight:600">S2</text><g><text x="52" y="100.0" style="fill:var(--ink-2)">follower</text></g></g><g data-hot="4"><rect x="20" y="134" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="156.0" style="font-weight:600">S3</text><g data-show="0-5"><text x="52" y="156.0" style="fill:var(--ink-2)">follower</text></g><g data-show="5"><text x="52" y="156.0" style="fill:var(--ink-2)">leader</text></g></g><g data-hot="1-4"><rect x="20" y="190" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="212.0" style="font-weight:600">S4</text><g data-show="0-1"><text x="52" y="212.0" style="fill:var(--ink-2)">follower</text></g><g data-show="1"><text x="52" y="212.0" style="fill:var(--ink-2)">candidate</text></g></g><g><rect x="20" y="246" width="100" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="30" y="268.0" style="font-weight:600">S5</text><g><text x="52" y="268.0" style="fill:var(--ink-2)">follower</text></g></g><g data-dim="0"><rect x="132" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g data-dim="0"><rect x="162" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g data-dim="0"><rect x="192" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="196.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="212.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="132" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="144.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="162" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="174.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g><rect x="192" y="252.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="204.0" y="268.5" text-anchor="middle" style="font:500 11.5px var(--font-mono)">1</text></g><g data-dim="0"><rect x="222" y="28.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="44.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g><rect x="222" y="84.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="100.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g><rect x="222" y="140.0" width="24" height="24" rx="3" fill="var(--surface)" stroke="var(--c)" stroke-width="1.5"/><text x="234.0" y="156.5" text-anchor="middle" style="font:500 11.5px var(--font-mono);fill:var(--c)">2</text></g><g data-show="0-3"><text x="132" y="126" style="font-size:11px;fill:var(--ink-2)">last entry: index 4, term 2</text></g><g data-show="0-3"><text x="132" y="182" style="font-size:11px;fill:var(--ink-2)">last entry: index 4, term 2</text></g><g data-show="0-1"><text x="132" y="238" style="font-size:11px;fill:var(--ink-2)">last entry: index 3, term 1</text></g><g data-show="0-2"><text x="132" y="294" style="font-size:11px;fill:var(--ink-2)">last entry: index 3, term 1</text></g><g data-show="1-3"><text x="132" y="238" style="font-size:11px;fill:var(--c)">term 3, RequestVote: last 3, term 1</text></g><g data-show="2-5"><text x="132" y="294" style="font-size:11px;fill:var(--ink-2)">votes for S4</text></g><g data-show="3-4"><text x="132" y="126" style="font-size:11px;fill:var(--c)">refuses: my last term is later</text></g><g data-show="4-5"><text x="132" y="126" style="font-size:11px;fill:var(--c)">holds entry 4</text></g><g data-show="3-4"><text x="132" y="182" style="font-size:11px;fill:var(--c)">refuses: my last term is later</text></g><g data-show="4-5"><text x="132" y="182" style="font-size:11px;fill:var(--c)">holds entry 4</text></g><g data-show="3-5"><text x="132" y="238" style="font-size:11px;fill:var(--c)">2 votes of 5: loses</text></g><g data-show="5"><text x="132" y="182" style="font-size:11px;fill:var(--c)">wins term 4 with S2, S4, S5</text></g><g data-show="5"><text x="132" y="126" style="font-size:11px;fill:var(--ink-2)">term 4, voted for S3</text></g><g data-show="5"><text x="132" y="238" style="font-size:11px;fill:var(--ink-2)">term 4, voted for S3</text></g><g data-show="5"><text x="132" y="294" style="font-size:11px;fill:var(--ink-2)">term 4, voted for S3</text></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>Entry 4 is committed on S1, S2 and S3. Then S1 crashes. S4 and S5 never received entry 4. Suppose S4's timeout runs out first.</li>
+      <li>S4 starts term 3 and sends RequestVote. The request carries the index and term of S4's last log entry: index 3, term 1.</li>
+      <li>S5's log is no more up-to-date than S4's, so S5 votes for S4.</li>
+      <li>S2 and S3 refuse: their last entry has term 2, later than S4's term 1. S4 has 2 of 5 votes, itself and S5, and loses.</li>
+      <li>With S1 down, any 3 votes must include S2 or S3. Both hold entry 4 and refuse every candidate that lacks it.</li>
+      <li>S3 times out next and starts term 4, since S4 used up term 3. It gets votes from S2, S4 and S5. The new leader holds entry 4, so it stays committed.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>A follower that missed a committed entry could win an election and then overwrite that entry on the others.</dd>
+      <dt>Mechanism</dt><dd>RequestVote carries the candidate's last log index and term. A voter refuses if its own log is more up-to-date: a later last term, or the same last term and a longer log. The committed entry is on a majority and the winner needs one, so a voter in both holds the entry and refuses. Rejected: electing anyone and sending it the missing entries afterwards (Viewstamped Replication, an older algorithm), which takes more mechanism.</dd>
+      <dt>Number</dt><dd><span class="big">3 + 3 &gt; 5</span>: the majority that stored an entry and the majority that elects the next leader share at least 1 server.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q3" data-ok="a">Answer: no. It needs 3 votes, and with five servers every group of 3 includes one that holds the entry. That server's log is more up-to-date, so it refuses its vote. Copying entries to a new leader after the election is what some other algorithms do; Raft avoids that mechanism.</div>
+  </article>
+</section>
+
+<section id="story" data-rail="One run" data-time="2 min">
+  <h2>Five servers through two leader changes</h2>
+  <p>The running example from the overview, one event per step.</p>
+  <div class="stepper">
+    <div class="st-head">
+      <div class="st-dots" role="group" aria-label="Steps">
+        <button class="st-dot i1" data-go="0" aria-current="step" aria-label="Step 1">1</button>
+        <button class="st-dot i2" data-go="1" aria-label="Step 2">2</button>
+        <button class="st-dot i1" data-go="2" aria-label="Step 3">3</button>
+        <button class="st-dot i4" data-go="3" aria-label="Step 4">4</button>
+        <button class="st-dot i3" data-go="4" aria-label="Step 5">5</button>
+        <button class="st-dot i3" data-go="5" aria-label="Step 6">6</button>
+      </div>
+      <div class="st-btns">
+        <button class="st-btn st-prev" disabled>Back</button>
+        <button class="st-btn st-next">Next</button>
+        <button class="st-btn st-all" aria-pressed="false">Show all</button>
+      </div>
+    </div>
+    <div class="st-step i1" data-step="0">
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Leader election</span>Term 2</h3>
+      <p>S1 is leader of term 2. Its heartbeats, AppendEntries without entries, reach S2 to S5 before their election timeouts run out, so nobody starts an election.</p>
+    </div>
+    <div class="st-step i2" data-step="1" hidden>
+      <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: Log replication</span><code>set x to 3</code></h3>
+      <p>A client sends <code>set x to 3</code>. S1 appends it as entry 4 and sends AppendEntries. S2 and S3 store it, so it is on 3 of 5 servers and committed. S1 applies x = 3 and replies to the client; S4 and S5 get the entry later.</p>
+    </div>
+    <div class="st-step i1" data-step="2" hidden>
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Leader election</span>S1 crashes</h3>
+      <p>Heartbeats stop. S3's random timeout runs out first; it starts term 3 and gets votes from S2, S4 and S5. The cluster had no leader for roughly one election timeout.</p>
+    </div>
+    <div class="st-step i4" data-step="3" hidden>
+      <h3><span class="idea-no" aria-hidden="true">4</span><span class="idea-name">uses idea 4: Election restriction</span>Why not S4</h3>
+      <p>Had S4 timed out first, S2 and S3 would have refused it: their last entry is from term 2, S4's from term 1. Without them S4 gets 2 votes, not 3. Either way the new leader holds entry 4.</p>
+    </div>
+    <div class="st-step i3" data-step="4" hidden>
+      <h3><span class="idea-no" aria-hidden="true">3</span><span class="idea-name">uses idea 3: Majorities</span>Partition</h3>
+      <p>S3 has brought every log up to entry 4, and S1 has restarted as a follower. Then the network cuts S3 and S4 off from S1, S2 and S5. S3 accepts <code>set y to 7</code> but reaches only S4: no commit, no reply. S2 wins term 4 with votes from S1 and S5 and commits <code>set y to 9</code>.</p>
+    </div>
+    <div class="st-step i3" data-step="5" hidden>
+      <h3><span class="idea-no" aria-hidden="true">3</span><span class="idea-name">uses idea 3: Majorities</span>Partition heals</h3>
+      <p>S3 receives AppendEntries for term 4, newer than its term 3, and becomes a follower. Its uncommitted entry 5 is replaced by S2's. Every server now holds <code>set x to 3</code> and <code>set y to 9</code>; <code>set y to 7</code> was never confirmed to its client.</p>
+    </div>
+  </div>
+</section>
+
+<section id="timing" data-rail="Timing" data-time="1 min">
+  <h2>Timing</h2>
+  <figure class="chart">
+    <div class="wide-only"><svg viewBox="0 0 640 316" role="img" aria-label="Raft timing on a log time axis from under 1 ms to over a month: broadcast time 0.5-20 ms, election timeout likely 10-500 ms and suggested 150-300 ms, median 287 ms without a leader after a crash, over 10 s without randomness, server MTBF several months or more."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<line x1="276.8" y1="18" x2="276.8" y2="292" stroke="var(--line)" stroke-width="1"/><text x="276.8" y="308" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 ms</text><line x1="375.0" y1="18" x2="375.0" y2="292" stroke="var(--line)" stroke-width="1"/><text x="375.0" y="308" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 s</text><line x1="433.3" y1="18" x2="433.3" y2="292" stroke="var(--line)" stroke-width="1"/><text x="433.3" y="308" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 min</text><line x1="491.5" y1="18" x2="491.5" y2="292" stroke="var(--line)" stroke-width="1"/><text x="491.5" y="308" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 h</text><line x1="536.7" y1="18" x2="536.7" y2="292" stroke="var(--line)" stroke-width="1"/><text x="536.7" y="308" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 day</text><line x1="585.3" y1="18" x2="585.3" y2="292" stroke="var(--line)" stroke-width="1"/><text x="585.3" y="308" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 month</text><text x="228" y="37" text-anchor="end" style="font-weight:600">Broadcast time</text><text x="228" y="52" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">RPCs to all servers and back</text><g><title>Broadcast time: 0.5 to 20 ms, depending on storage technology</title><line x1="266.9" y1="40" x2="319.4" y2="40" stroke="var(--ink-2)" stroke-width="6" stroke-linecap="round"/></g><text x="329.4" y="44" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.5-20 ms</text><text x="228" y="81" text-anchor="end" style="font-weight:600">Election timeout, likely</text><text x="228" y="96" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">likely, for 0.5-20 ms broadcast time</text><g><title>Election timeout: likely between 10 and 500 ms</title><line x1="309.5" y1="84" x2="365.2" y2="84" stroke="var(--i1)" stroke-width="6" stroke-linecap="round"/></g><text x="375.2" y="88" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">10-500 ms</text><text x="228" y="125" text-anchor="end" style="font-weight:600">Election timeout, suggested</text><text x="228" y="140" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">the paper&#x27;s recommendation</text><g><title>Suggested election timeout: 150 to 300 ms</title><line x1="348.0" y1="128" x2="357.9" y2="128" stroke="var(--i1)" stroke-width="6" stroke-linecap="round"/></g><text x="367.9" y="132" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">150-300 ms</text><text x="228" y="169" text-anchor="end" style="font-weight:600">No leader after a crash</text><text x="228" y="184" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">median, 150-155 ms timeouts</text><g><title>Time without leader after a crash: median 287 ms with 5 ms of randomness</title><circle cx="357.3" cy="172" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/></g><text x="369.3" y="176" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">287 ms</text><text x="228" y="213" text-anchor="end" style="font-weight:600">Same, no randomness</text><text x="228" y="228" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">repeated split votes</text><g><title>Time without leader with no randomness: consistently over 10 s</title><circle cx="407.8" cy="216" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/><path d="M415.8,216 H435.8" stroke="var(--i1)" stroke-width="2"/><path d="M441.8,216 L434.8,212 L434.8,220 z" fill="var(--i1)"/></g><text x="447.8" y="220" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">over 10 s</text><text x="228" y="257" text-anchor="end" style="font-weight:600">Server MTBF</text><text x="228" y="272" text-anchor="end" style="font-size:11.5px;fill:var(--muted)">mean time between failures</text><g><title>Typical server MTBF: several months or more</title><circle cx="595.2" cy="260" r="6" fill="var(--ink-2)" stroke="var(--surface)" stroke-width="2"/><path d="M603.2,260 H618" stroke="var(--ink-2)" stroke-width="2"/><path d="M624,260 L617,256 L617,264 z" fill="var(--ink-2)"/></g><text x="583.2" y="264" text-anchor="end" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">several months or more</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 448" role="img" aria-label="Raft timing on a log time axis from under 1 ms to over a month: broadcast time 0.5-20 ms, election timeout likely 10-500 ms and suggested 150-300 ms, median 287 ms without a leader after a crash, over 10 s without randomness, server MTBF several months or more."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<line x1="40.6" y1="18" x2="40.6" y2="424" stroke="var(--line)" stroke-width="1"/><text x="40.6" y="440" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 ms</text><line x1="126.5" y1="18" x2="126.5" y2="424" stroke="var(--line)" stroke-width="1"/><text x="126.5" y="440" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 s</text><line x1="177.4" y1="18" x2="177.4" y2="424" stroke="var(--line)" stroke-width="1"/><text x="177.4" y="440" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 min</text><line x1="228.3" y1="18" x2="228.3" y2="424" stroke="var(--line)" stroke-width="1"/><text x="228.3" y="440" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 h</text><line x1="267.8" y1="18" x2="267.8" y2="424" stroke="var(--line)" stroke-width="1"/><text x="267.8" y="440" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 day</text><line x1="310.2" y1="18" x2="310.2" y2="424" stroke="var(--line)" stroke-width="1"/><text x="310.2" y="440" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1 month</text><text x="12" y="41" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Broadcast time</text><text x="12" y="55" style="font-size:11.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">RPCs to all servers and back</text><g><title>Broadcast time: 0.5 to 20 ms, depending on storage technology</title><line x1="32.0" y1="66" x2="77.9" y2="66" stroke="var(--ink-2)" stroke-width="6" stroke-linecap="round"/></g><text x="87.9" y="70" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">0.5-20 ms</text><text x="12" y="107" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Election timeout, likely</text><text x="12" y="121" style="font-size:11.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">likely, for 0.5-20 ms broadcast time</text><g><title>Election timeout: likely between 10 and 500 ms</title><line x1="69.2" y1="132" x2="117.9" y2="132" stroke="var(--i1)" stroke-width="6" stroke-linecap="round"/></g><text x="127.9" y="136" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">10-500 ms</text><text x="12" y="173" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Election timeout, suggested</text><text x="12" y="187" style="font-size:11.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">the paper&#x27;s recommendation</text><g><title>Suggested election timeout: 150 to 300 ms</title><line x1="102.9" y1="198" x2="111.5" y2="198" stroke="var(--i1)" stroke-width="6" stroke-linecap="round"/></g><text x="121.5" y="202" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">150-300 ms</text><text x="12" y="239" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">No leader after a crash</text><text x="12" y="253" style="font-size:11.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">median, 150-155 ms timeouts</text><g><title>Time without leader after a crash: median 287 ms with 5 ms of randomness</title><circle cx="111.0" cy="264" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/></g><text x="123.0" y="268" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">287 ms</text><text x="12" y="305" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Same, no randomness</text><text x="12" y="319" style="font-size:11.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">repeated split votes</text><g><title>Time without leader with no randomness: consistently over 10 s</title><circle cx="155.1" cy="330" r="6" fill="var(--i1)" stroke="var(--surface)" stroke-width="2"/><path d="M163.1,330 H183.1" stroke="var(--i1)" stroke-width="2"/><path d="M189.1,330 L182.1,326 L182.1,334 z" fill="var(--i1)"/></g><text x="195.1" y="334" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">over 10 s</text><text x="12" y="371" style="font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">Server MTBF</text><text x="12" y="385" style="font-size:11.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">mean time between failures</text><g><title>Typical server MTBF: several months or more</title><circle cx="318.8" cy="396" r="6" fill="var(--ink-2)" stroke="var(--surface)" stroke-width="2"/><path d="M326.8,396 H338" stroke="var(--ink-2)" stroke-width="2"/><path d="M344,396 L337,392 L337,400 z" fill="var(--ink-2)"/></g><text x="306.8" y="400" text-anchor="end" style="font-size:11.5px;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">several months or more</text>
+</g></svg></div>
+  </figure>
+  <figcaption>Log scale. Safety never depends on these numbers, only availability does: the paper asks for broadcast time ≪ election timeout ≪ MTBF. After a leader crash the cluster has no leader for roughly one election timeout. In the authors' tests on five servers, 50 ms of randomness kept the worst case at 513 ms over 1000 trials, and 12-24 ms timeouts gave 35 ms on average. Shorter still, leaders could not send heartbeats in time, so the paper recommends a conservative 150-300 ms.</figcaption>
+</section>
+
+<section id="check" data-time="2 min">
+  <h2>Check yourself</h2>
+  <p>Five situations the page has not shown. Answer from memory; each feedback points back to its idea.</p>
+  <div class="cq-list">
+    <div class="cq" data-ok="b" data-idea="3">
+      <div class="pq-q">Three of the five servers in your cluster crash at the same time. What happens?</div>
+      <div class="opts"><button class="opt" data-v="a">The other two elect a leader and carry on</button><button class="opt" data-v="b">No entry commits until a third server is back</button><button class="opt" data-v="c">The other two commit, then resync the rest</button></div>
+      <div class="cq-fb" hidden>A majority is counted against all five servers, so it is 3. Two servers can neither elect a leader nor commit an entry. They return no wrong result; they make no progress. <p class="why-not" data-v="a" hidden>A candidate needs votes from 3 of 5 servers, crashed ones included. Two servers reach only 2.</p><p class="why-not" data-v="c" hidden>An entry is committed only on a majority of the full cluster; 2 of 5 is not one.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="3">
+      <div class="pq-q">You grow a three-server cluster to four servers. How many failed servers can it now survive?</div>
+      <div class="opts"><button class="opt" data-v="a">One, the same as with three servers</button><button class="opt" data-v="b">Two, one more than with three servers</button><button class="opt" data-v="c">None until a fifth server is added</button></div>
+      <div class="cq-fb" hidden>A majority of four is 3, so the cluster keeps working with 3 servers up: one may fail, as with three servers. <p class="why-not" data-v="b" hidden>With two failed, 2 of 4 remain, and 2 is not a majority of 4.</p><p class="why-not" data-v="c" hidden>Four servers have a majority of 3, so one failure leaves enough servers to elect and commit.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="1">
+      <div class="pq-q">All followers use exactly the same election timeout of 200 ms. What goes wrong after the leader crashes?</div>
+      <div class="opts"><button class="opt" data-v="a">They time out together and votes keep splitting</button><button class="opt" data-v="b">Two leaders are elected for the same term</button><button class="opt" data-v="c">Nothing, the lowest server id wins each tie</button></div>
+      <div class="cq-fb" hidden>Everyone becomes a candidate at once, votes for itself, and nobody gets a majority; the next round does the same. In the authors' tests, elections without randomness took over 10 s. <p class="why-not" data-v="b" hidden>Each server votes once per term and a leader needs a majority, so two leaders in one term are impossible.</p><p class="why-not" data-v="c" hidden>Raft has no ranking by server id; the authors tried ranks and dropped them.</p> <a href="#idea1">Idea 1</a></div>
+    </div>
+    <div class="cq" data-ok="c" data-idea="2">
+      <div class="pq-q">The leader appends an entry, one follower stores it, and then the leader crashes. What has the client been told?</div>
+      <div class="opts"><button class="opt" data-v="a">Success, once the leader wrote the entry</button><button class="opt" data-v="b">Success, once any follower stored the entry</button><button class="opt" data-v="c">Nothing yet, since the entry is not committed</button></div>
+      <div class="cq-fb" hidden>The leader replies only after the entry is committed, stored on a majority, and applied. Two of five is not a majority, so the client got no answer and will retry. <p class="why-not" data-v="a" hidden>The leader's own log is one of five copies; it does not reply before a majority stores the entry.</p><p class="why-not" data-v="b" hidden>One follower plus the leader is 2 of 5 servers, short of the 3 needed to commit.</p> <a href="#idea2">Idea 2</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="4">
+      <div class="pq-q">S2's log ends with an entry at index 7 from term 3. S4's log ends at index 9 from term 2. Both ask S5 for a vote. Whose log counts as more up-to-date?</div>
+      <div class="opts"><button class="opt" data-v="a">S2's, because its last entry has a later term</button><button class="opt" data-v="b">S4's, because its log has two more entries</button><button class="opt" data-v="c">Neither, so S5 refuses both candidates</button></div>
+      <div class="cq-fb" hidden>Raft compares the last entries: the later term wins, and only for equal terms does the longer log win. <p class="why-not" data-v="b" hidden>Length decides only when the last terms are equal; here term 3 beats term 2.</p><p class="why-not" data-v="c" hidden>One log is more up-to-date here, so S5 can grant its vote, if it has not voted in this term yet.</p> <a href="#idea4">Idea 4</a></div>
+    </div>
+  </div>
+  <p class="score" id="score" hidden></p>
+  <div class="selfx">
+    <label class="pq-q" for="selfx-a">Explain to a colleague who has not read this page why a write the leader confirmed to a client survives a leader crash. One or two sentences, without scrolling up.</label>
+    <textarea id="selfx-a" placeholder="Write it from memory, then compare."></textarea>
+    <details><summary>Compare with a model answer</summary><p>The leader confirms a write only once it is committed, stored on a majority. Any new leader also needs votes from a majority, the two majorities share at least one server, and that server refuses its vote to a candidate whose log is less up-to-date, so every new leader already holds the write.</p></details>
+  </div>
+</section>
+
+<section id="recap">
+  <h2>Recap</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 640 296" role="img" aria-label="A cluster of five servers in term 2. S1 is the leader (idea 1) and sends AppendEntries to S2 to S5 (idea 2). Entry 4 is on S1, S2 and S3, a majority, so it is committed (idea 3). S4 and S5 lack entry 4, so neither can win the next election (idea 4)."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="196" y="20" text-anchor="end" style="font:600 11px var(--font-ui);fill:var(--muted)">log index</text><text x="219.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="259.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="299.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="339.0" y="20" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><g><line x1="32" y1="48.0" x2="16" y2="48.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="16" y1="48.0" x2="16" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="16" y1="122.0" x2="26" y2="122.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,122.0 L25,118.5 L25,125.5 z" fill="var(--muted)"/><line x1="16" y1="170.0" x2="26" y2="170.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,170.0 L25,166.5 L25,173.5 z" fill="var(--muted)"/><line x1="16" y1="218.0" x2="26" y2="218.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,218.0 L25,214.5 L25,221.5 z" fill="var(--muted)"/><line x1="16" y1="266.0" x2="26" y2="266.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M31.5,266.0 L25,262.5 L25,269.5 z" fill="var(--muted)"/></g><g><rect x="32" y="30" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="52.0" style="font-weight:600">S1</text><g><text x="64" y="52.0" style="fill:var(--ink-2)">leader, term 2</text></g><text x="170" y="53.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text></g><g><rect x="32" y="104" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="126.0" style="font-weight:600">S2</text><g><text x="64" y="126.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="32" y="152" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="174.0" style="font-weight:600">S3</text><g><text x="64" y="174.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="32" y="200" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="222.0" style="font-weight:600">S4</text><g><text x="64" y="222.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="32" y="248" width="150" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="42" y="270.0" style="font-weight:600">S5</text><g><text x="64" y="270.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="204" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="204.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="222.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="204.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="222.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="204.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="222.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="204" y="252.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="219.0" y="270.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="244" y="252.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="259.0" y="270.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="284" y="252.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="299.0" y="270.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="324" y="34.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="339.0" y="52.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="324" y="108.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="339.0" y="126.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="324" y="156.0" width="30" height="28" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="339.0" y="174.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><text x="46" y="93" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text><text x="60" y="92" style="font-size:12px">AppendEntries: entries and heartbeats</text><path d="M374,30 h6 v158 h-6" fill="none" stroke="var(--i3)" stroke-width="2"/><text x="398" y="110" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text><text x="414" y="92" style="font-size:12px">entry 4 is on S1, S2 and S3:</text><text x="414" y="109" style="font-size:12px">3 of 5 servers, a majority,</text><text x="414" y="126" style="font-size:12px">so it is committed</text><path d="M374,200 h6 v84 h-6" fill="none" stroke="var(--i4)" stroke-width="2"/><text x="398" y="247" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text><text x="414" y="229" style="font-size:12px">S4 and S5 lack entry 4,</text><text x="414" y="246" style="font-size:12px">so neither can win</text><text x="414" y="263" style="font-size:12px">the next election</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 419" role="img" aria-label="A cluster of five servers in term 2: S1 leads (idea 1) and sends AppendEntries (idea 2); entry 4 is on a majority and committed (idea 3); S4 and S5 lack it and cannot win the next election (idea 4)."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="24" y="14" style="font:600 11px var(--font-ui);fill:var(--muted)">term 2</text><text x="171.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><text x="205.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">2</text><text x="239.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">3</text><text x="273.0" y="14" text-anchor="middle" style="font-size:11px;fill:var(--muted)">4</text><g><line x1="24" y1="44.0" x2="10" y2="44.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="10" y1="44.0" x2="10" y2="260.0" stroke="var(--muted)" stroke-width="1.5"/><line x1="10" y1="116.0" x2="18" y2="116.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,116.0 L17,112.5 L17,119.5 z" fill="var(--muted)"/><line x1="10" y1="164.0" x2="18" y2="164.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,164.0 L17,160.5 L17,167.5 z" fill="var(--muted)"/><line x1="10" y1="212.0" x2="18" y2="212.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,212.0 L17,208.5 L17,215.5 z" fill="var(--muted)"/><line x1="10" y1="260.0" x2="18" y2="260.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M23.5,260.0 L17,256.5 L17,263.5 z" fill="var(--muted)"/></g><g><rect x="24" y="26" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="48.0" style="font-weight:600">S1</text><g><text x="56" y="48.0" style="fill:var(--ink-2)">leader</text></g><text x="132" y="49.0" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text></g><g><rect x="24" y="98" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="120.0" style="font-weight:600">S2</text><g><text x="56" y="120.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="24" y="146" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="168.0" style="font-weight:600">S3</text><g><text x="56" y="168.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="24" y="194" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="216.0" style="font-weight:600">S4</text><g><text x="56" y="216.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="24" y="242" width="120" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="34" y="264.0" style="font-weight:600">S5</text><g><text x="56" y="264.0" style="fill:var(--ink-2)">follower</text></g></g><g><rect x="158" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="199.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="216.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="199.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="216.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="199.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="216.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="158" y="247.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="171.0" y="264.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="192" y="247.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="205.0" y="264.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="226" y="247.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--control)" stroke-width="1"/><text x="239.0" y="264.5" text-anchor="middle" style="font:500 12px var(--font-mono)">1</text></g><g><rect x="260" y="31.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="273.0" y="48.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="260" y="103.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="273.0" y="120.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><g><rect x="260" y="151.0" width="26" height="26" rx="3" fill="var(--surface)" stroke="var(--i2)" stroke-width="1.5"/><text x="273.0" y="168.5" text-anchor="middle" style="font:500 12px var(--font-mono);fill:var(--i2)">2</text></g><text x="36" y="85" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text><text x="50" y="84" style="font-size:12px">AppendEntries: entries, heartbeats</text><path d="M302,26 h6 v156 h-6" fill="none" stroke="var(--i3)" stroke-width="2"/><text x="326" y="109" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text><path d="M302,194 h6 v84 h-6" fill="none" stroke="var(--i4)" stroke-width="2"/><text x="326" y="241" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text><text x="14" y="313" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text><text x="30" y="312" style="font-size:12.5px">S1 is leader of term 2</text><text x="14" y="340" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text><text x="30" y="339" style="font-size:12.5px">entry 4 is on 3 of 5 servers, a majority,</text><text x="30" y="356" style="font-size:12.5px">so it is committed</text><text x="14" y="384" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text><text x="30" y="383" style="font-size:12.5px">S4 and S5 lack entry 4, so neither</text><text x="30" y="400" style="font-size:12.5px">can win the next election</text>
+</g></svg></div>
+  </figure>
+  <ul class="recap-lines">
+    <li class="i1"><span class="itag"><span class="n">1</span>Leader election</span><span>A follower whose random election timeout runs out asks for votes; a majority makes it leader of a new term.</span></li>
+    <li class="i2"><span class="itag"><span class="n">2</span>Log replication</span><span>The leader appends the command and sends AppendEntries; an entry on a majority is committed, applied and confirmed.</span></li>
+    <li class="i3"><span class="itag"><span class="n">3</span>Majorities</span><span>Votes and commits need 3 of 5; two majorities share a server, so only one side of a partition makes progress.</span></li>
+    <li class="i4"><span class="itag"><span class="n">4</span>Election restriction</span><span>Voters refuse a candidate whose log is less up-to-date, so every new leader holds every committed entry.</span></li>
+  </ul>
+</section>
+
+<section id="reference" data-time="as needed">
+  <h2>Reference</h2>
+  <p>Open only what you need.</p>
+  <div class="ref-list">
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Sources</span></summary>
+<div class="ref-body"><ul class="goals">
+<li>Diego Ongaro and John Ousterhout, <a href="https://raft.github.io/raft.pdf">In Search of an Understandable Consensus Algorithm (Extended Version)</a>, 2014. Every number and rule on this page is from this paper; section numbers below refer to it.</li>
+<li><a href="https://raft.github.io/">raft.github.io</a>, the Raft website: the five-server example, the <code>set x to 3</code> command, the RaftScope visualization and a list of implementations, among them <code>etcd-io/raft</code> and <code>hashicorp/raft</code>.</li>
+<li>Diego Ongaro's Ph.D. dissertation, linked from the website, covers the same algorithm in more detail and includes a simpler membership change algorithm. This page does not use it.</li>
+</ul></div>
+</details>
+<details class="ref i1"><summary><span class="itag"><span class="n">1</span>Leader election</span><span>Server states and transitions (5.1, 5.2)</span></summary>
+<div class="ref-body"><div class="tbl-wrap"><table><tr><th>From</th><th>Event</th><th>To</th></tr>
+<tr><td>(start)</td><td>server starts up</td><td>follower</td></tr>
+<tr><td>follower</td><td>election timeout without AppendEntries from the leader or granting a vote</td><td>candidate</td></tr>
+<tr><td>candidate</td><td>votes from a majority of the full cluster</td><td>leader</td></tr>
+<tr><td>candidate</td><td>AppendEntries from a leader whose term is at least its own</td><td>follower</td></tr>
+<tr><td>candidate</td><td>election timeout with no winner (split vote)</td><td>candidate, next term</td></tr>
+<tr><td>any</td><td>a request or response with a newer term</td><td>follower</td></tr></table></div>
+<p>A candidate restarts its random election timeout at the start of each election, so split votes rarely repeat.</p></div>
+</details>
+<details class="ref i2"><summary><span class="itag"><span class="n">2</span>Log replication</span><span>RequestVote and AppendEntries (Figure 2)</span></summary>
+<div class="ref-body"><ul class="goals">
+<li><code>RequestVote</code>, sent by candidates. Arguments: <code>term</code>, <code>candidateId</code>, <code>lastLogIndex</code>, <code>lastLogTerm</code>. The receiver replies false if <code>term</code> &lt; <code>currentTerm</code>; it grants the vote if <code>votedFor</code> is null or this candidate and the candidate's log is at least as up-to-date.</li>
+<li><code>AppendEntries</code>, sent by the leader; with no entries it is a heartbeat. Arguments: <code>term</code>, <code>leaderId</code>, <code>prevLogIndex</code>, <code>prevLogTerm</code>, <code>entries[]</code>, <code>leaderCommit</code>. The receiver replies false if <code>term</code> &lt; <code>currentTerm</code>, or if it has no entry at <code>prevLogIndex</code> with term <code>prevLogTerm</code>. Otherwise it deletes a conflicting entry (same index, other term) and all after it, appends the new entries and sets <code>commitIndex</code> to the smaller of <code>leaderCommit</code> and the index of the last new entry.</li>
+</ul>
+<p>Both return the receiver's <code>currentTerm</code>, so a stale sender learns the newer term. Raft has 4 message types in all: these two requests and their responses. Log compaction adds a third RPC, <code>InstallSnapshot</code>.</p></div>
+</details>
+<details class="ref i2"><summary><span class="itag"><span class="n">2</span>Log replication</span><span>State on each server (Figure 2)</span></summary>
+<div class="ref-body"><ul class="goals">
+<li>On stable storage, written before answering an RPC: <code>currentTerm</code> (latest term seen), <code>votedFor</code> (the candidate voted for in it), <code>log[]</code> (the entries; the first index is 1).</li>
+<li>In memory: <code>commitIndex</code> (highest entry known to be committed), <code>lastApplied</code> (highest entry applied to the state machine).</li>
+<li>In memory on the leader, reset after each election: <code>nextIndex[]</code> and <code>matchIndex[]</code>, per follower the next entry to send and the highest entry known to be stored there.</li>
+</ul>
+<p>When a follower refuses AppendEntries, the leader decrements its <code>nextIndex</code> and retries until the logs match; the follower's conflicting entries are then deleted and replaced. A leader never overwrites or deletes entries in its own log.</p></div>
+</details>
+<details class="ref i4"><summary><span class="itag"><span class="n">4</span>Election restriction</span><span>The five guaranteed properties (Figure 3)</span></summary>
+<div class="ref-body"><div class="tbl-wrap"><table><tr><th>Property</th><th>Statement</th></tr>
+<tr><td>Election Safety</td><td>at most one leader can be elected in a given term</td></tr>
+<tr><td>Leader Append-Only</td><td>a leader never overwrites or deletes entries in its log; it only appends</td></tr>
+<tr><td>Log Matching</td><td>if two logs contain an entry with the same index and term, the logs are identical up through that index</td></tr>
+<tr><td>Leader Completeness</td><td>an entry committed in a term is present in the logs of the leaders of all higher terms</td></tr>
+<tr><td>State Machine Safety</td><td>if a server has applied an entry at an index, no other server ever applies a different entry at that index</td></tr></table></div>
+<p>The paper gives a proof sketch of Leader Completeness (5.4.3); the authors wrote a TLA+ specification of about 400 lines and an informal proof of State Machine Safety of about 3500 words.</p></div>
+</details>
+<details class="ref i4"><summary><span class="itag"><span class="n">4</span>Election restriction</span><span>Entries from earlier terms (5.4.2)</span></summary>
+<div class="ref-body"><p>A leader counts replicas only for entries of its own current term. An entry from an earlier term can be on a majority and still be overwritten by a later leader (Figure 8 in the paper). Once an entry of the current term is committed, all earlier entries are committed with it, by the Log Matching property. This is also why each leader commits a blank no-op entry at the start of its term (section 8): it then knows which entries are committed.</p></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Clients and reads (8)</span></summary>
+<div class="ref-body"><ul class="goals">
+<li>Clients send every request to the leader. A follower rejects it and names the most recent leader it has heard from. If the leader crashes, requests time out and clients try another server.</li>
+<li>A leader that crashes after committing but before replying can make a client retry a command. Clients give each command a serial number; the state machine skips numbers it has already executed.</li>
+<li>Reads can skip the log, but a leader could have been replaced without knowing it. Before answering a read, the leader exchanges heartbeats with a majority. Relying on heartbeat timing as a lease instead makes safety depend on bounded clock skew.</li>
+</ul></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Membership changes and snapshots (6, 7)</span></summary>
+<div class="ref-body"><ul class="goals">
+<li>Switching straight from the old to the new set of servers is unsafe: servers switch at different times, so two majorities could elect two leaders in one term. Raft first commits a joint configuration that needs majorities of both the old and the new set, then the new one. New servers first join as non-voting members until they have caught up.</li>
+<li>Each server snapshots its committed state on its own and drops the log up to the snapshot's last included index and term. A leader sends <code>InstallSnapshot</code> to a follower that is so far behind that the entries it needs are already discarded.</li>
+</ul></div>
+</details>
+<details class="ref i1"><summary><span class="itag"><span class="n">1</span>Leader election</span><span>Timing requirement (5.6, 9.3)</span></summary>
+<div class="ref-body"><div class="tbl-wrap"><table><tr><th>Quantity</th><th>Value in the paper</th></tr>
+<tr><td>Broadcast time</td><td>0.5-20 ms, depending on storage technology</td></tr>
+<tr><td>Election timeout</td><td>likely between 10 ms and 500 ms; 150-300 ms recommended</td></tr>
+<tr><td>Server MTBF</td><td>several months or more</td></tr>
+<tr><td>Time without leader, 150-155 ms timeouts</td><td>median 287 ms</td></tr>
+<tr><td>Time without leader, 150-200 ms timeouts</td><td>worst case 513 ms over 1000 trials</td></tr>
+<tr><td>Time without leader, 12-24 ms timeouts</td><td>35 ms on average, longest trial 152 ms</td></tr>
+<tr><td>Time without leader, no randomness</td><td>consistently over 10 s</td></tr></table></div>
+<p>Measured on five servers with a broadcast time of roughly 15 ms; results for nine servers were similar. The leader's heartbeat interval in these tests was half the minimum election timeout.</p></div>
+</details>
+  </div>
+</section>
+
+</div>
+<script>
+// deep-dive house style: the page's own interactions, driven by markup only.
+//  - pre-questions (.pq[data-pq]) with the answer in the matching .reveal[data-reveal][data-ok]
+//  - step-through stories (.stepper with .st-step, .st-dot[data-go], .st-prev/.st-next/.st-all)
+//  - step animations of small examples (figure.anim with data-show/-dim/-hot/-move)
+// Pages write markup as in assets/template.html and need no script of their own.
+(function () {
+  // ---------- pre-questions: commit a guess, reveal inside the matching idea ----------
+  var guesses = {};
+  var key = 'dd-guesses:' + location.pathname;
+  try { guesses = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch (e) {}
+  function renderReveal(q) {
+    var box = document.querySelector('.reveal[data-reveal="' + q + '"]');
+    if (!box) return;
+    if (!box.hasAttribute('data-answer')) box.setAttribute('data-answer', box.innerHTML);
+    var g = guesses[q], ok = box.getAttribute('data-ok');
+    var head = g ? (g === ok ? '<b>Your guess was right.</b> ' : '<b>You guessed differently.</b> ')
+                 : '<b>Guess ' + q.replace(/\D/g, '') + '.</b> ';
+    box.innerHTML = head + box.getAttribute('data-answer');
+    box.hidden = false;
+  }
+  document.querySelectorAll('.pq[data-pq]').forEach(function (pq) {
+    var q = pq.getAttribute('data-pq');
+    pq.querySelectorAll('.opt').forEach(function (b) {
+      b.setAttribute('aria-pressed', guesses[q] === b.getAttribute('data-v') ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        guesses[q] = b.getAttribute('data-v');
+        pq.querySelectorAll('.opt').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        try { sessionStorage.setItem(key, JSON.stringify(guesses)); } catch (e) {}
+        renderReveal(q);
+      });
+    });
+    renderReveal(q);
+  });
+
+  // ---------- step-through stories ----------
+  document.querySelectorAll('.stepper').forEach(function (st) {
+    var steps = st.querySelectorAll('.st-step'), dots = st.querySelectorAll('.st-dot');
+    var prev = st.querySelector('.st-prev'), next = st.querySelector('.st-next'), all = st.querySelector('.st-all');
+    var cur = 0, showAll = false;
+    if (!steps.length) return;
+    function go(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach(function (s, k) { s.hidden = !showAll && k !== cur; });
+      dots.forEach(function (d, k) { if (k === cur && !showAll) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+      if (prev) prev.disabled = showAll || cur === 0;
+      if (next) next.disabled = showAll || cur === steps.length - 1;
+    }
+    if (prev) prev.addEventListener('click', function () { go(cur - 1); });
+    if (next) next.addEventListener('click', function () { go(cur + 1); });
+    function setAll(v) {
+      showAll = v; st.classList.toggle('all', v);
+      if (all) { all.setAttribute('aria-pressed', String(v)); all.textContent = v ? 'One at a time' : 'Show all'; }
+    }
+    dots.forEach(function (d) { d.addEventListener('click', function () { setAll(false); go(+d.getAttribute('data-go')); }); });
+    if (all) all.addEventListener('click', function () { setAll(!showAll); go(cur); });
+    if (!st.hasAttribute('tabindex')) st.setAttribute('tabindex', '0');
+    st.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
+    st.addEventListener('keydown', function (e) {
+      if (e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1);
+    });
+    go(0);
+  });
+
+  // ---------- step animations: the reader advances them, never autoplay ----------
+  function rng(v, k) {           // "a" = from step a on, "a-b" = steps a up to b-1
+    if (v == null) return null;
+    var p = v.split('-'), a = +p[0], b = p.length > 1 ? +p[1] : Infinity;
+    return k >= a && k < b;
+  }
+  document.querySelectorAll('figure.anim').forEach(function (fig) {
+    var caps = fig.querySelectorAll('.anim-cap li'), last = caps.length - 1, k = 0, timer = null;
+    var back = fig.querySelector('[data-a="back"]'), next = fig.querySelector('[data-a="next"]'),
+        play = fig.querySelector('[data-a="play"]'), num = fig.querySelector('.anim-n');
+    if (last < 0 || !back || !next || !play) return;
+    function set(i) {
+      k = Math.max(0, Math.min(last, i));
+      fig.querySelectorAll('[data-show]').forEach(function (el) { el.classList.toggle('off', !rng(el.getAttribute('data-show'), k)); });
+      fig.querySelectorAll('[data-dim]').forEach(function (el) { el.classList.toggle('dim', !!rng(el.getAttribute('data-dim'), k)); });
+      fig.querySelectorAll('[data-hot]').forEach(function (el) { el.classList.toggle('hot', !!rng(el.getAttribute('data-hot'), k)); });
+      fig.querySelectorAll('[data-move]').forEach(function (el) {
+        var pos = '0,0';
+        el.getAttribute('data-move').split(' ').forEach(function (m) { var q = m.split(':'); if (+q[0] <= k) pos = q[1]; });
+        var xy = pos.split(',');
+        el.style.transform = 'translate(' + xy[0] + 'px,' + xy[1] + 'px)';
+      });
+      caps.forEach(function (li, j) { li.hidden = j !== k; });
+      if (num) num.textContent = 'step ' + (k + 1) + ' of ' + (last + 1);
+      back.disabled = k === 0; next.disabled = k === last;
+      if (!timer) play.textContent = k === last ? 'Replay' : 'Play';
+    }
+    function stop() { clearInterval(timer); timer = null; set(k); }
+    play.addEventListener('click', function () {
+      if (timer) { stop(); return; }
+      if (k === last) set(0);
+      play.textContent = 'Pause';
+      timer = setInterval(function () { if (k >= last) stop(); else set(k + 1); }, 1800);
+    });
+    back.addEventListener('click', function () { if (timer) stop(); set(k - 1); });
+    next.addEventListener('click', function () { if (timer) stop(); set(k + 1); });
+    fig.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { if (timer) stop(); set(k + 1); }
+      else if (e.key === 'ArrowLeft') { if (timer) stop(); set(k - 1); }
+    });
+    fig.classList.add('anim-init'); set(0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { fig.classList.remove('anim-init'); }); });
+  });
+})();
+
+// deep-dive house style: the section menu. Marks the section in view (aria-current), scrolls the
+// phone menu to it, sizes step-animation drawings for the screen, adds the reference open/close
+// button, and remembers where the reader stopped (browser storage only) to mark it on return.
+(function () {
+  var rail = document.querySelector('nav.dd-rail');
+  if (!rail) return;
+  var links = Array.prototype.slice.call(rail.querySelectorAll('a[href^="#"]'));
+  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var key = 'dd-stopped:' + location.pathname + ':' + document.title;
+  var stopped = null;
+  try { stopped = localStorage.getItem(key); } catch (e) {}
+  var note = rail.querySelector('.stopped-note');
+  if (stopped && stopped !== targets[0].id) {
+    links.forEach(function (a) { if (a.getAttribute('href') === '#' + stopped) a.classList.add('stopped'); });
+    if (note) note.hidden = false;
+  }
+  function current() {
+    if (window.scrollY < 40) return 0;
+    var y = window.innerHeight * 0.3, cur = 0;
+    targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top <= y) cur = i; });
+    return cur;
+  }
+  var last = -1, saveTimer = null;
+  function update() {
+    var c = current();
+    if (c !== last) {
+      links.forEach(function (a, i) { a.setAttribute('aria-current', i === c ? 'true' : 'false'); });
+      if (window.innerWidth <= 1279) {
+        var a = links[c];
+        var left = a.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft - 16;
+        rail.scrollTo({ left: Math.max(0, left), behavior: last === -1 ? 'auto' : 'smooth' });
+      }
+      last = c;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { try { localStorage.setItem(key, targets[c].id); } catch (e) {} }, 1500);
+    }
+    var mid = window.innerHeight * 0.45;
+    document.querySelectorAll('.idea-block').forEach(function (b) {
+      var r = b.getBoundingClientRect();
+      b.classList.toggle('current', r.top < mid && r.bottom > mid);
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+
+  // phones: a drawing shrinks to fit the screen, but only as far as its smallest label stays
+  // at 9px or more; below that it keeps that width and scrolls sideways
+  function smallestFont(svg) {
+    var min = Infinity;
+    svg.querySelectorAll('text').forEach(function (t) {
+      var f = parseFloat(getComputedStyle(t).fontSize);
+      if (f > 0 && f < min) min = f;
+    });
+    return min === Infinity ? 12 : min;
+  }
+  function sizeDrawings() {
+    var narrow = window.innerWidth <= 560;
+    document.querySelectorAll('figure.anim .anim-stage svg').forEach(function (svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      svg.style.minWidth = narrow && vb && vb.width ? Math.ceil(vb.width * 9 / smallestFont(svg)) + 'px' : '';
+      // and on wide screens it grows at most a little past its drawn size
+      svg.style.maxWidth = !narrow && vb && vb.width ? Math.round(vb.width * 1.9) + 'px' : '';
+    });
+  }
+  sizeDrawings();
+  window.addEventListener('resize', sizeDrawings);
+
+  // reference: one button to open or close every part
+  var refs = document.querySelectorAll('#reference details.ref');
+  var intro = document.querySelector('#reference > p');
+  if (refs.length >= 4 && intro) {
+    var tools = document.createElement('div');
+    tools.className = 'ref-tools';
+    intro.parentNode.insertBefore(tools, intro);
+    tools.appendChild(intro);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    tools.appendChild(btn);
+    function label() {
+      var allOpen = Array.prototype.every.call(refs, function (d) { return d.open; });
+      btn.textContent = allOpen ? 'Close all' : 'Open all';
+      return allOpen;
+    }
+    btn.addEventListener('click', function () {
+      var close = label();
+      refs.forEach(function (d) { d.open = !close; });
+      label();
+    });
+    refs.forEach(function (d) { d.addEventListener('toggle', label); });
+    label();
+  }
+})();
+
+// deep-dive house style: the check layer. Commit-then-reveal questions with elaborated
+// feedback (why the answer is right, and why the chosen wrong option is wrong), a
+// self-explanation box whose model answer opens only after the reader wrote something,
+// and a spaced re-check: when the reader comes back a day or more after answering, the
+// page offers the same questions again, the ones missed last time first.
+// State stays in this browser (localStorage); the page works the same without it.
+(function () {
+  var list = document.querySelector('.cq-list');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.cq'));
+  var key = 'dd-check:' + location.pathname + ':' + document.title;
+  var DAY = 864e5, MIN_GAP = 0.8 * DAY;
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  items.forEach(function (cq, i) { if (!cq.dataset.id) cq.dataset.id = 'q' + (i + 1); });
+
+  var answered = 0, correct = 0, res = {};
+  var names = { '0': 'the whole picture' };
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify({ last: Date.now(), res: res })); } catch (e) {}
+  }
+  items.forEach(function (cq) {
+    var ok = cq.getAttribute('data-ok'), idea = cq.getAttribute('data-idea');
+    cq.classList.add('i' + idea);
+    cq.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (cq.dataset.done) return;
+        cq.dataset.done = '1'; answered++;
+        var v = b.getAttribute('data-v'), right = v === ok;
+        if (right) correct++;
+        res[cq.dataset.id] = right ? 1 : 0;
+        cq.querySelectorAll('.opt').forEach(function (o) {
+          o.disabled = true;
+          if (o.getAttribute('data-v') === ok) o.classList.add('right');
+          else if (o === b) o.classList.add('wrong');
+        });
+        var fb = cq.querySelector('.cq-fb');
+        fb.querySelectorAll('.why-not').forEach(function (w) { w.hidden = w.getAttribute('data-v') !== v; });
+        fb.insertAdjacentHTML('afterbegin', right ? '<b>Right.</b> ' : '<b>Not quite.</b> ');
+        fb.hidden = false;
+        if (answered === items.length) {
+          save();
+          var weak = items.filter(function (c) { return !res[c.dataset.id]; })
+            .map(function (c) { var n = c.getAttribute('data-idea'); return names[n] || 'idea ' + n; })
+            .filter(function (n, k, a) { return a.indexOf(n) === k; });
+          var sc = document.getElementById('score');
+          if (sc) {
+            sc.textContent = correct + ' of ' + items.length + ' right.' +
+              (weak.length ? ' Worth another look: ' + weak.join(', ') + '.' : '') +
+              ' Open this page again in about a week: it will ask these questions once more, which keeps the ideas for longer than rereading.';
+            sc.hidden = false;
+          }
+        }
+      });
+    });
+  });
+
+  // self-explanation: write first, then compare
+  document.querySelectorAll('.selfx').forEach(function (box) {
+    var ta = box.querySelector('textarea'), det = box.querySelector('details');
+    if (!ta || !det) return;
+    var sum = det.querySelector('summary'), label = sum.textContent;
+    function lock() {
+      var locked = ta.value.trim().length < 15;
+      det.classList.toggle('locked', locked);
+      sum.textContent = locked ? 'Write your answer first, then compare' : label;
+      if (locked) det.open = false;
+    }
+    sum.addEventListener('click', function (e) { if (det.classList.contains('locked')) { e.preventDefault(); ta.focus(); } });
+    ta.addEventListener('input', lock);
+    lock();
+  });
+
+  // spaced re-check
+  if (!saved || !saved.last || !list) return;
+  var gap = Date.now() - saved.last;
+  if (gap < MIN_GAP) return;
+  var days = Math.max(1, Math.round(gap / DAY));
+  var missed = items.filter(function (c) { return saved.res && saved.res[c.dataset.id] === 0; });
+  var before = Object.keys(saved.res || {}).filter(function (k) { return saved.res[k]; }).length;
+  var aside = document.createElement('aside');
+  aside.className = 'revisit';
+  aside.setAttribute('aria-label', 'Re-check');
+  aside.innerHTML = '<p><b>You were here ' + (days === 1 ? 'a day' : days + ' days') + ' ago</b> and answered ' +
+    before + ' of ' + items.length + ' check questions right. Answer them again before you reread anything: ' +
+    'recalling after a gap of days is what keeps an idea for weeks.</p>' +
+    '<p class="revisit-ctl"><button type="button" data-go>Answer again</button>' +
+    '<button type="button" data-no>Not now</button></p>';
+  var anchor = document.querySelector('.bluf') || document.querySelector('h1');
+  if (anchor) anchor.insertAdjacentElement('afterend', aside);
+  aside.querySelector('[data-no]').addEventListener('click', function () { aside.remove(); });
+  aside.querySelector('[data-go]').addEventListener('click', function () {
+    missed.slice().reverse().forEach(function (c) {
+      list.insertBefore(c, list.firstChild);
+      var q = c.querySelector('.pq-q');
+      if (q && !c.querySelector('.missed')) q.insertAdjacentHTML('afterbegin', '<span class="missed">Missed last time</span> ');
+    });
+    aside.remove();
+    var check = document.getElementById('check') || list;
+    check.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var first = list.querySelector('.cq .opt');
+    if (first) first.focus({ preventScroll: true });
+  });
+})();
+
+// deep-dive house style: keyboard navigation.
+// Shortcuts (ignored while typing or with Ctrl/Alt/Cmd):
+//   j / ]  next section     k / [  previous section     1-9  go to section N
+//   t      back to the top  e      open or close all reference parts
+//   d      dark / light theme    ?  list of shortcuts
+// Inside a step animation: Left/Right step, Space play/pause, Home/End first/last step.
+(function () {
+  var doc = document.documentElement;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---------- theme ----------
+  var theme = store.get('dd-theme');
+  if (theme) doc.setAttribute('data-theme', theme);
+  function toggleTheme() {
+    var dark = doc.getAttribute('data-theme') ? doc.getAttribute('data-theme') === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next = dark ? 'light' : 'dark';
+    doc.setAttribute('data-theme', next); store.set('dd-theme', next);
+    announce(next === 'dark' ? 'Dark theme' : 'Light theme');
+  }
+
+  // ---------- sheets in reading order ----------
+  function sheets() {
+    return Array.prototype.slice.call(document.querySelectorAll('.wrap > header, .wrap > section, #ideas > .idea-block'));
+  }
+  var railTargets = Array.prototype.map.call(document.querySelectorAll('nav.dd-rail a[href^="#"]'), function (a) {
+    return document.getElementById(a.getAttribute('href').slice(1));
+  }).filter(Boolean);
+
+  function heading(el) { return el.querySelector('h1, h2, h3') || el; }
+  function goTo(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    var h = heading(el);
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    h.focus({ preventScroll: true });
+  }
+  function currentIndex(list) {
+    var y = window.innerHeight * 0.25, cur = 0;
+    list.forEach(function (s, i) { if (s.getBoundingClientRect().top <= y) cur = i; });
+    return cur;
+  }
+
+  // ---------- live region for short announcements ----------
+  var live = document.createElement('div');
+  live.className = 'dd-sr'; live.setAttribute('aria-live', 'polite');
+  document.body.appendChild(live);
+  function announce(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
+
+  // ---------- shortcuts dialog ----------
+  var keys = [
+    ['j', ']'], 'Next section', ['k', '['], 'Previous section', ['1', '…', '9'], 'Go to section 1 to 9 (numbers as in the rail)',
+    ['t'], 'Back to the top', ['e'], 'Open or close all reference parts', ['d'], 'Dark or light theme', ['?'], 'This list',
+    ['←', '→'], 'In a step animation or the story: previous or next step', ['Space'], 'In a step animation: play or pause',
+    ['Home', 'End'], 'In a step animation: first or last step', ['Esc'], 'Close this list'
+  ];
+  var rows = '';
+  for (var i = 0; i < keys.length; i += 2) {
+    rows += '<tr><td>' + keys[i].map(function (k) { return k === '…' ? '…' : '<kbd>' + k + '</kbd>'; }).join(' ') + '</td><td>' + keys[i + 1] + '</td></tr>';
+  }
+  var dlg = document.createElement('dialog');
+  dlg.className = 'dd-keys'; dlg.setAttribute('aria-labelledby', 'dd-keys-h');
+  dlg.innerHTML = '<h2 id="dd-keys-h">Keyboard shortcuts</h2><table><tbody>' + rows + '</tbody></table>' +
+    '<p>Shortcuts are off while you type in a text box. Tab moves through every button and link; Enter or Space activates it.</p>' +
+    '<form method="dialog"><button type="submit">Close</button></form>';
+  document.body.appendChild(dlg);
+  var opener = null;
+  function openKeys() {
+    if (dlg.open) return;
+    opener = document.activeElement;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    dlg.querySelector('button').focus();
+  }
+  dlg.addEventListener('close', function () { if (opener && opener.focus) opener.focus(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  var rail = document.querySelector('nav.dd-rail');
+  if (rail) {
+    var kb = document.createElement('button');
+    kb.type = 'button'; kb.className = 'dd-keys-btn';
+    kb.innerHTML = 'Shortcuts <kbd>?</kbd>';
+    kb.setAttribute('aria-haspopup', 'dialog');
+    kb.addEventListener('click', openKeys);
+    rail.appendChild(kb);
+  }
+
+  // ---------- reference: open / close all ----------
+  function toggleRefs() {
+    var refs = document.querySelectorAll('#reference details.ref');
+    if (!refs.length) return;
+    var allOpen = Array.prototype.every.call(refs, function (d) { return d.open; });
+    refs.forEach(function (d) { d.open = !allOpen; });
+    announce(allOpen ? 'Reference closed' : 'Reference opened');
+  }
+
+  // ---------- step animations and the story: focusable, full keyboard ----------
+  document.querySelectorAll('figure.anim').forEach(function (fig) {
+    if (!fig.hasAttribute('tabindex')) fig.setAttribute('tabindex', '0');
+    fig.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Space Home End');
+    var btn = function (a) { return fig.querySelector('[data-a="' + a + '"]'); };
+    fig.addEventListener('keydown', function (e) {
+      if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
+      var back = btn('back'), next = btn('next'), play = btn('play'), n = 0;
+      if (e.key === ' ' && play) { e.preventDefault(); play.click(); }
+      else if (e.key === 'Home' && back) { e.preventDefault(); while (!back.disabled && n++ < 20) back.click(); }
+      else if (e.key === 'End' && next) { e.preventDefault(); while (!next.disabled && n++ < 20) next.click(); }
+    });
+  });
+  // the story stepper gets its focus and keys in page.js
+
+  // ---------- global shortcuts ----------
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (dlg.open && e.key !== '?') return;
+    var list = sheets(), k = e.key;
+    if (k === 'j' || k === ']') { e.preventDefault(); goTo(list[Math.min(list.length - 1, currentIndex(list) + 1)]); }
+    else if (k === 'k' || k === '[') { e.preventDefault(); goTo(list[Math.max(0, currentIndex(list) - 1)]); }
+    else if (/^[1-9]$/.test(k) && railTargets[+k - 1]) { e.preventDefault(); goTo(railTargets[+k - 1]); }
+    else if (k === 't') { e.preventDefault(); goTo(list[0]); }
+    else if (k === 'e') { e.preventDefault(); toggleRefs(); }
+    else if (k === 'd') { e.preventDefault(); toggleTheme(); }
+    else if (k === '?') { e.preventDefault(); dlg.open ? dlg.close() : openKeys(); }
+  });
+
+})();
+
+</script>
+</body>
+</html>

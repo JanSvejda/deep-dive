@@ -1,0 +1,660 @@
+<title>Git Internals</title>
+
+<header>
+  <h1>Inside the .git directory</h1>
+  <p class="bluf">The everyday Git commands that change a repository touch four things inside <code>.git</code>: they write objects (blobs, trees, commits) that never change and are named by the hash of their content, they update the index, they move a ref such as a branch or <code>HEAD</code>, and they record that move in the reflog. Once you know which of the four a command touches, you can predict what it does and find a commit that looks lost.</p>
+  <div class="goals-wrap">
+    <p class="goals-lead">After about ten minutes you can:</p>
+    <ul class="goals">
+      <li>say which objects and refs <code>git add</code>, <code>commit</code>, <code>branch</code>, <code>switch</code> and <code>merge</code> create or move,</li>
+      <li>read <code>.git/HEAD</code>, a branch file and the output of <code>git cat-file -p</code>,</li>
+      <li>tell before you run <code>git merge</code> whether it will fast-forward or write a merge commit,</li>
+      <li>find a commit that seems lost with <code>git reflog</code> and make it reachable again.</li>
+    </ul>
+  </div>
+</header>
+
+<section id="guess" data-time="1 min">
+  <h2>Three guesses</h2>
+  <p>Pick an answer before reading on, even if you have no idea. Each answer is revealed in the idea it belongs to.</p>
+  <div class="pq-list">
+    <div class="pq" data-pq="q1">
+      <div class="pq-q">1. You change one line in one file of a repository with 1,000 files and commit. What does the new commit store?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">The changed line, as a diff to its parent</button>
+        <button class="opt" data-v="b">A tree for all 1,000 files, with one new blob</button>
+        <button class="opt" data-v="c">A fresh copy of all 1,000 files' content</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q2">
+      <div class="pq-q">2. You run <code>git add app.py</code>, edit <code>app.py</code> again, then run <code>git commit</code>. Which version is committed?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">The version from the moment of <code>git add</code></button>
+        <button class="opt" data-v="b">The version on disk when you run <code>git commit</code></button>
+        <button class="opt" data-v="c">Both, one after the other, as two commits</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q3">
+      <div class="pq-q">3. You commit on a detached <code>HEAD</code>, then switch back to <code>main</code>. What happens to that commit?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">Git deletes it as soon as you switch</button>
+        <button class="opt" data-v="b">It stays stored; <code>git reflog</code> finds it</button>
+        <button class="opt" data-v="c">Git adds it to <code>main</code> automatically</button>
+      </div>
+    </div>
+  </div>
+  <p class="pq-note">Your guesses stay in this browser tab only.</p>
+</section>
+
+<section id="picture" data-rail="The whole picture" data-time="1 min">
+  <h2>What .git holds</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 680 326" role="img" aria-label="Inside .git: git add copies files from the working tree into the index; git commit turns the index into a commit object, which points to a tree, which lists blobs. The branch main points to the commit, HEAD names main, and the reflog records every move of HEAD."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="300" y="14" width="150" height="56" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="312" y="36" style="font-weight:600">Reflog</text>
+<text x="312" y="58" style="font:400 11px var(--font-mono)">f60a4a1 HEAD@{0}</text>
+<text x="436" y="37" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<g><line x1="450" y1="27" x2="518" y2="27" stroke="var(--muted)" stroke-width="1.5"/><path d="M525,27 L518,31 L518,23 z" fill="var(--muted)"/></g>
+<text x="487" y="20" text-anchor="middle" style="fill:var(--muted)">records</text>
+<g><rect x="525.0" y="14" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="560" y="31.0" text-anchor="middle" style="font:600 11px var(--font-mono)">HEAD</text></g>
+<text x="612" y="32" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<g><line x1="560" y1="40" x2="560" y2="67" stroke="var(--muted)" stroke-width="1.5"/><path d="M560,74 L556,67 L564,67 z" fill="var(--muted)"/></g>
+<text x="568" y="61" style="fill:var(--muted)">points to</text>
+<g><rect x="525.0" y="74" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="560" y="91.0" text-anchor="middle" style="font:600 11px var(--font-mono)">main</text></g>
+<rect x="440" y="108" width="232" height="210" rx="0" fill="var(--surface)" stroke="var(--control)"/>
+<g><line x1="560" y1="100" x2="560" y2="133" stroke="var(--muted)" stroke-width="1.5"/><path d="M560,140 L556,133 L564,133 z" fill="var(--muted)"/></g>
+<text x="568" y="128" style="fill:var(--muted)">points to</text>
+<rect x="488" y="140" width="144" height="34" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="560" y="161" text-anchor="middle" style="font:400 11px var(--font-mono)">commit f60a4a1</text>
+<g><line x1="560" y1="174" x2="560" y2="199" stroke="var(--muted)" stroke-width="1.5"/><path d="M560,206 L556,199 L564,199 z" fill="var(--muted)"/></g>
+<text x="568" y="194" style="fill:var(--muted)">points to</text>
+<rect x="500" y="206" width="120" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="560" y="225" text-anchor="middle" style="font:400 11px var(--font-mono)">tree 12f5c96</text>
+<g><line x1="530" y1="236" x2="507.1" y2="257.2" stroke="var(--muted)" stroke-width="1.5"/><path d="M502,262 L504.4,254.3 L509.9,260.2 z" fill="var(--muted)"/></g>
+<g><line x1="590" y1="236" x2="607.5" y2="256.7" stroke="var(--muted)" stroke-width="1.5"/><path d="M612,262 L604.4,259.2 L610.5,254.1 z" fill="var(--muted)"/></g>
+<text x="560" y="256" text-anchor="middle" style="fill:var(--muted)">lists</text>
+<rect x="452" y="262" width="100" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="502" y="281" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 310f398</text>
+<rect x="564" y="262" width="96" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="612" y="281" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 3d6edeb</text>
+<text x="458" y="305" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="472" y="304" style="font-weight:600">Object database</text>
+<rect x="12" y="120" width="140" height="84" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="24" y="142" style="font-weight:600">Working tree</text>
+<text x="24" y="166" style="font:400 11px var(--font-mono)">README.md</text>
+<text x="24" y="188" style="font:400 11px var(--font-mono)">app.py</text>
+<g><line x1="152" y1="162" x2="209" y2="162" stroke="var(--muted)" stroke-width="1.5"/><path d="M216,162 L209,166 L209,158 z" fill="var(--muted)"/></g>
+<text x="184" y="154" text-anchor="middle" style="font:400 11px var(--font-mono);fill:var(--muted)">git add</text>
+<rect x="216" y="120" width="150" height="84" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="228" y="142" style="font-weight:600">Index</text>
+<text x="350" y="143" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="228" y="166" style="font:400 11px var(--font-mono)">README.md</text>
+<text x="298" y="166" style="font:400 11px var(--font-mono)">310f398</text>
+<text x="228" y="188" style="font:400 11px var(--font-mono)">app.py</text>
+<text x="298" y="188" style="font:400 11px var(--font-mono)">3d6edeb</text>
+<g><line x1="366" y1="157" x2="481" y2="157" stroke="var(--muted)" stroke-width="1.5"/><path d="M488,157 L481,161 L481,153 z" fill="var(--muted)"/></g>
+<text x="403" y="149" text-anchor="middle" style="font:400 11px var(--font-mono);fill:var(--muted)">git commit</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 452" role="img" aria-label="Inside .git: git add copies files from the working tree into the index; git commit turns the index into a commit object, which points to a tree, which lists blobs. The branch main points to the commit, HEAD names main, and the reflog records every move of HEAD."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="8" y="8" width="192" height="62" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="30" style="font-weight:600">Working tree</text>
+<text x="20" y="54" style="font:400 11px var(--font-mono)">README.md  app.py</text>
+<g><line x1="60" y1="70" x2="60" y2="97" stroke="var(--muted)" stroke-width="1.5"/><path d="M60,104 L56,97 L64,97 z" fill="var(--muted)"/></g>
+<text x="68" y="92" style="font:400 11px var(--font-mono);fill:var(--muted)">git add</text>
+<rect x="8" y="104" width="192" height="84" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="126" style="font-weight:600">Index</text>
+<text x="186" y="127" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="20" y="150" style="font:400 11px var(--font-mono)">README.md</text>
+<text x="100" y="150" style="font:400 11px var(--font-mono)">310f398</text>
+<text x="20" y="172" style="font:400 11px var(--font-mono)">app.py</text>
+<text x="100" y="172" style="font:400 11px var(--font-mono)">3d6edeb</text>
+<rect x="236" y="8" width="116" height="52" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="246" y="28" style="font-weight:600">Reflog</text>
+<text x="338" y="29" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="246" y="49" style="font:400 11px var(--font-mono)">HEAD@{0}</text>
+<g><line x1="294" y1="60" x2="294" y2="85" stroke="var(--muted)" stroke-width="1.5"/><path d="M294,92 L290,85 L298,85 z" fill="var(--muted)"/></g>
+<text x="302" y="80" style="fill:var(--muted)">records</text>
+<g><rect x="259.0" y="92" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="294" y="109.0" text-anchor="middle" style="font:600 11px var(--font-mono)">HEAD</text></g>
+<text x="342" y="110" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<g><line x1="294" y1="118" x2="294" y2="145" stroke="var(--muted)" stroke-width="1.5"/><path d="M294,152 L290,145 L298,145 z" fill="var(--muted)"/></g>
+<text x="302" y="140" style="fill:var(--muted)">points to</text>
+<g><rect x="259.0" y="152" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="294" y="169.0" text-anchor="middle" style="font:600 11px var(--font-mono)">main</text></g>
+<rect x="4" y="214" width="352" height="232" rx="0" fill="var(--surface)" stroke="var(--control)"/>
+<g><line x1="294" y1="178" x2="294" y2="241" stroke="var(--muted)" stroke-width="1.5"/><path d="M294,248 L290,241 L298,241 z" fill="var(--muted)"/></g>
+<text x="302" y="202" style="fill:var(--muted)">points to</text>
+<g><line x1="150" y1="188" x2="224.9" y2="257.2" stroke="var(--muted)" stroke-width="1.5"/><path d="M230,262 L222.1,260.2 L227.6,254.3 z" fill="var(--muted)"/></g>
+<text x="62" y="234" style="font:400 11px var(--font-mono);fill:var(--muted)">git commit</text>
+<rect x="230" y="248" width="118" height="34" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="289" y="269" text-anchor="middle" style="font:400 11px var(--font-mono)">commit f60a4a1</text>
+<g><line x1="289" y1="282" x2="289" y2="303" stroke="var(--muted)" stroke-width="1.5"/><path d="M289,310 L285,303 L293,303 z" fill="var(--muted)"/></g>
+<text x="281" y="300" text-anchor="end" style="fill:var(--muted)">points to</text>
+<rect x="236" y="310" width="106" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="289" y="329" text-anchor="middle" style="font:400 11px var(--font-mono)">tree 12f5c96</text>
+<g><line x1="266" y1="340" x2="192.4" y2="371.3" stroke="var(--muted)" stroke-width="1.5"/><path d="M186,374 L190.9,367.6 L194,374.9 z" fill="var(--muted)"/></g>
+<g><line x1="312" y1="340" x2="299" y2="367.7" stroke="var(--muted)" stroke-width="1.5"/><path d="M296,374 L295.4,366 L302.6,369.4 z" fill="var(--muted)"/></g>
+<text x="260" y="364" text-anchor="middle" style="fill:var(--muted)">lists</text>
+<rect x="120" y="374" width="104" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="172" y="393" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 310f398</text>
+<rect x="236" y="374" width="106" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="289" y="393" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 3d6edeb</text>
+<text x="20" y="434" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="34" y="433" style="font-weight:600">Object database</text>
+</g></svg></div>
+  </figure>
+  <figcaption>The four numbered parts are the four ideas below and keep their colour on the whole page. The running example is a repository with two files, <code>README.md</code> and <code>app.py</code>, built with Git 2.54; every ID on this page is real. Blob and tree IDs depend only on content, so you get the same ones; commit IDs also depend on author and time, so yours will differ.</figcaption>
+  <dl class="why">
+    <dt>Object</dt><dd>the unit of storage: a blob (file content), a tree (a directory), a commit or a tag object. Objects never change after they are created.</dd>
+    <dt>Object ID</dt><dd>also called object name or hash: the SHA-1 of an object's type, size and content, 40 hexadecimal characters, often shortened to 7 (<code>f60a4a1</code>).</dd>
+    <dt>Index</dt><dd>also called the staging area: the list of files and blob IDs that the next commit will contain.</dd>
+    <dt>Ref</dt><dd>a name that points to an object ID, such as the branch <code>refs/heads/main</code>, or to another ref (a symbolic ref).</dd>
+    <dt>HEAD</dt><dd>the symbolic ref to the current branch; it holds a commit ID instead when <code>HEAD</code> is detached.</dd>
+    <dt>Reflog</dt><dd>a local log of every value <code>HEAD</code> or a branch has had; <code>HEAD@{1}</code> is the value before the last move.</dd>
+  </dl>
+</section>
+
+<section id="ideas" data-time="5 min">
+  <h2>Four ideas</h2>
+  <p>Each idea is one part of <code>.git</code> and the commands that change it.</p>
+
+  <article class="idea-block i1" id="idea1">
+    <h3><span class="idea-no" aria-hidden="true">1</span>Objects</h3>
+    <figure class="anim" aria-label="Small example: two commits of app.py and README.md as blobs, trees and commits">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 252" role="img" aria-label="Small example: two commits of app.py and README.md as blobs, trees and commits"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<g><rect x="16" y="198" width="100" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="24" y="215" style="font:600 11px var(--font-mono)">blob c471b2f</text><text x="24" y="233" style="font:400 11px var(--font-mono);fill:var(--muted)">print("v1")</text></g>
+<g data-hot="4"><rect x="170" y="198" width="100" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="178" y="215" style="font:600 11px var(--font-mono)">blob 310f398</text><text x="178" y="233" style="font:400 11px var(--font-mono);fill:var(--muted)"># shop</text></g>
+<g data-show="1"><rect x="16" y="84" width="140" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="101" style="font:600 11px var(--font-mono)">tree f4ba090</text><text x="26" y="121" style="font:400 11px var(--font-mono)">README.md</text><text x="100" y="121" style="font:400 11px var(--font-mono)">310f398</text><text x="26" y="139" style="font:400 11px var(--font-mono)">app.py</text><text x="100" y="139" style="font:400 11px var(--font-mono)">c471b2f</text></g>
+<g data-show="1"><g><line x1="60" y1="148" x2="65.2" y2="191" stroke="var(--muted)" stroke-width="1.5"/><path d="M66,198 L61.2,191.5 L69.1,190.6 z" fill="var(--muted)"/></g></g>
+<g class="edge" data-show="1" data-hot="4"><line x1="136" y1="148" x2="190.6" y2="193.5" stroke="var(--muted)" stroke-width="1.5"/><path d="M196,198 L188.1,196.6 L193.2,190.4 z" fill="var(--muted)"/></g>
+<text x="110" y="178" text-anchor="middle" style="fill:var(--muted)" data-show="1">lists</text>
+<g data-show="2"><rect x="16" y="10" width="140" height="42" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="27" style="font:600 11px var(--font-mono)">commit 65f1585</text><text x="26" y="44" style="font-size:11px;fill:var(--muted)">Add README and app</text></g>
+<g data-show="2"><g><line x1="86" y1="52" x2="86" y2="77" stroke="var(--muted)" stroke-width="1.5"/><path d="M86,84 L82,77 L90,77 z" fill="var(--muted)"/></g><text x="94" y="73" style="fill:var(--muted)">points to</text></g>
+<g data-show="3" data-hot="3-4"><rect x="324" y="198" width="100" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="332" y="215" style="font:600 11px var(--font-mono)">blob 3d6edeb</text><text x="332" y="233" style="font:400 11px var(--font-mono);fill:var(--muted)">print("v2")</text></g>
+<g data-show="3" data-hot="3-4"><rect x="284" y="84" width="140" height="64" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="294" y="101" style="font:600 11px var(--font-mono)">tree 12f5c96</text><text x="294" y="121" style="font:400 11px var(--font-mono)">README.md</text><text x="368" y="121" style="font:400 11px var(--font-mono)">310f398</text><text x="294" y="139" style="font:400 11px var(--font-mono)">app.py</text><text x="368" y="139" style="font:400 11px var(--font-mono)">3d6edeb</text></g>
+<g class="edge" data-show="3" data-hot="4"><line x1="304" y1="148" x2="249.4" y2="193.5" stroke="var(--muted)" stroke-width="1.5"/><path d="M244,198 L246.8,190.4 L251.9,196.6 z" fill="var(--muted)"/></g>
+<g data-show="3"><g><line x1="380" y1="148" x2="374.8" y2="191" stroke="var(--muted)" stroke-width="1.5"/><path d="M374,198 L370.9,190.6 L378.8,191.5 z" fill="var(--muted)"/></g></g>
+<text x="322" y="178" text-anchor="middle" style="fill:var(--muted)" data-show="3">lists</text>
+<g data-show="3" data-hot="3-4"><rect x="284" y="10" width="140" height="42" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="294" y="27" style="font:600 11px var(--font-mono)">commit f60a4a1</text><text x="294" y="44" style="font-size:11px;fill:var(--muted)">Print v2</text></g>
+<g data-show="3"><g><line x1="354" y1="52" x2="354" y2="77" stroke="var(--muted)" stroke-width="1.5"/><path d="M354,84 L350,77 L358,77 z" fill="var(--muted)"/></g><text x="362" y="73" style="fill:var(--muted)">points to</text></g>
+<g data-show="3"><g><line x1="284" y1="31" x2="163" y2="31" stroke="var(--muted)" stroke-width="1.5"/><path d="M156,31 L163,27 L163,35 z" fill="var(--muted)"/></g><text x="220" y="24" text-anchor="middle" style="fill:var(--muted)">parent</text></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li><code>git add README.md app.py</code> stores each file's content as a blob. The blob holds no file name; its ID is the hash of the content.</li>
+      <li>On <code>git commit</code>, Git first writes a tree from the index: one line per file, name and blob ID.</li>
+      <li>Then a commit object: the tree ID, author, committer, time and message. The first commit has no parent.</li>
+      <li><code>app.py</code> now prints <code>"v2"</code>. The next commit adds one blob, one tree and commit <code>f60a4a1</code> with parent <code>65f1585</code>.</li>
+      <li><code>README.md</code> did not change, so both trees list the same blob <code>310f398</code>. No diff is stored; <code>git show</code> computes it from the two trees.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>Many people picture a commit as a diff to its parent, which makes <code>--amend</code>, renames and checkouts hard to predict.</dd>
+      <dt>Mechanism</dt><dd>A commit stores one tree ID (the whole project), its parent IDs, author, committer and message. An ID is a hash of the content, so an object never changes: <code>git commit --amend</code> writes a new commit. Packfiles later store similar objects as deltas to save space.</dd>
+      <dt>Number</dt><dd><span class="big">2 new blobs</span> for a commit that changes 2 files out of 1,000; the other 998 tree entries reuse their blob IDs.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q1" data-ok="b">Answer: a tree for all 1,000 files, with one new blob. The commit points to a full snapshot, but unchanged files reuse their existing blobs, so only the changed file adds content.</div>
+  </article>
+
+  <article class="idea-block i2" id="idea2">
+    <h3><span class="idea-no" aria-hidden="true">2</span>The index</h3>
+    <figure class="anim" aria-label="Small example: app.py in the working tree, the index and HEAD while it is edited, added and committed">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 200" role="img" aria-label="Small example: app.py in the working tree, the index and HEAD while it is edited, added and committed"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="10" y="18" style="font-weight:600">Working tree</text>
+<text x="160" y="18" style="font-weight:600">Index</text>
+<text x="310" y="18" style="font-weight:600">HEAD</text>
+<text x="350" y="18" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="0-4">65f1585</text>
+<text x="350" y="18" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="4">f60a4a1</text>
+<rect x="10" y="30" width="120" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="20" y="48" style="font:600 11px var(--font-mono)">README.md</text>
+<rect x="160" y="30" width="120" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="170" y="48" style="font:600 11px var(--font-mono)">README.md</text>
+<rect x="310" y="30" width="120" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="320" y="48" style="font:600 11px var(--font-mono)">README.md</text>
+<text x="20" y="66" style="font:400 11px var(--font-mono);fill:var(--muted)"># shop</text>
+<text x="170" y="66" style="font:400 11px var(--font-mono);fill:var(--muted)">310f398</text>
+<text x="320" y="66" style="font:400 11px var(--font-mono);fill:var(--muted)">310f398</text>
+<g data-hot="3-4"><g data-hot="1-2"><rect x="10" y="84" width="120" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="20" y="102" style="font:600 11px var(--font-mono)">app.py</text></g></g>
+<text x="20" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="0-1">print("v1")</text>
+<text x="20" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="1-3">print("v2")</text>
+<text x="20" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="3">print("v3")</text>
+<g data-hot="2-3"><rect x="160" y="84" width="120" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="170" y="102" style="font:600 11px var(--font-mono)">app.py</text></g>
+<text x="170" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="0-2">c471b2f</text>
+<text x="170" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="2">3d6edeb</text>
+<g data-hot="4"><rect x="310" y="84" width="120" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="320" y="102" style="font:600 11px var(--font-mono)">app.py</text></g>
+<text x="320" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="0-4">c471b2f</text>
+<text x="320" y="120" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="4">3d6edeb</text>
+<rect x="10" y="148" width="420" height="40" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="173" style="font:400 11px var(--font-mono);fill:var(--muted)">git status --short</text>
+<text x="200" y="173" style="font:400 11px var(--font-mono);fill:var(--muted)" data-show="0-1">(no output)</text>
+<text x="200" y="173" style="font:600 11px var(--font-mono)" data-show="2-4">M</text>
+<text x="207" y="173" style="font:600 11px var(--font-mono)" data-show="1-2">M</text>
+<text x="207" y="173" style="font:600 11px var(--font-mono)" data-show="3">M</text>
+<text x="221" y="173" style="font:400 11px var(--font-mono)" data-show="1">app.py</text>
+<text x="286" y="173" style="font-size:11px;fill:var(--muted)" data-show="1">X: index, Y: working tree</text>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>After commit <code>65f1585</code> the working tree, the index and <code>HEAD</code> hold the same <code>app.py</code>. <code>git status --short</code> prints nothing.</li>
+      <li>You edit <code>app.py</code>. Only the working tree changes; the index still lists blob <code>c471b2f</code>, so the second column shows <code>M</code>.</li>
+      <li><code>git add app.py</code> writes blob <code>3d6edeb</code> and points the index entry at it. The blob exists before any commit uses it.</li>
+      <li>You edit <code>app.py</code> again. <code>print("v3")</code> is only a file on disk; the index still lists <code>3d6edeb</code>, so both columns show <code>M</code>.</li>
+      <li><code>git commit</code> builds the tree from the index. Commit <code>f60a4a1</code> holds <code>print("v2")</code>; <code>print("v3")</code> stays an uncommitted change.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>If you think <code>git commit</code> reads your files, a commit that lacks your latest edit looks like a bug.</dd>
+      <dt>Mechanism</dt><dd>Each index entry holds a file type, blob ID, stage number and path. <code>git add</code> writes the blob and updates the entry; <code>git commit</code> builds trees from the entries alone. <code>git commit -a</code> first adds changes to files the index already lists, not new files.</dd>
+      <dt>Number</dt><dd><span class="big">Stage 0</span> for a normal entry. In a merge conflict one path has stages 1, 2 and 3: the common ancestor, <code>HEAD</code> and <code>MERGE_HEAD</code> (the tip being merged in).</dd>
+    </dl>
+    <div class="reveal" data-reveal="q2" data-ok="a">Answer: the version from the moment of <code>git add</code>. The index points to the blob written then; <code>git commit</code> writes its tree from the index, so the later edit stays in the working tree.</div>
+  </article>
+
+  <article class="idea-block i3" id="idea3">
+    <h3><span class="idea-no" aria-hidden="true">3</span>Refs and HEAD</h3>
+    <figure class="anim" aria-label="Small example: the refs main, feature and HEAD while a branch is created, switched to and committed on, then HEAD is detached">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 202" role="img" aria-label="Small example: the refs main, feature and HEAD while a branch is created, switched to, committed on and HEAD is detached"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<g data-hot="4"><rect x="16.0" y="126" width="90" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="61" y="145" text-anchor="middle" style="font:600 11px var(--font-mono)">65f1585</text></g>
+<g><rect x="166.0" y="126" width="90" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="211" y="145" text-anchor="middle" style="font:600 11px var(--font-mono)">f60a4a1</text></g>
+<g data-show="3" data-hot="3-4"><rect x="316.0" y="126" width="90" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="361" y="145" text-anchor="middle" style="font:600 11px var(--font-mono)">b120d8c</text></g>
+<g><line x1="166" y1="141" x2="113" y2="141" stroke="var(--muted)" stroke-width="1.5"/><path d="M106,141 L113,137 L113,145 z" fill="var(--muted)"/></g>
+<text x="136" y="134" text-anchor="middle" style="fill:var(--muted)">parent</text>
+<g data-show="3"><g><line x1="316" y1="141" x2="263" y2="141" stroke="var(--muted)" stroke-width="1.5"/><path d="M256,141 L263,137 L263,145 z" fill="var(--muted)"/></g><text x="286" y="134" text-anchor="middle" style="fill:var(--muted)">parent</text></g>
+<g><rect x="179.0" y="66" width="64" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="211" y="83.0" text-anchor="middle" style="font:600 11px var(--font-mono)">main</text></g>
+<g><line x1="211" y1="92" x2="211" y2="119" stroke="var(--muted)" stroke-width="1.5"/><path d="M211,126 L207,119 L215,119 z" fill="var(--muted)"/></g>
+<text x="203" y="113" text-anchor="end" style="fill:var(--muted)">points to</text>
+<g data-show="1"><g class="mv" data-move="0:0,0 3:100,0"><g data-hot="1-2"><g><rect x="252.0" y="66" width="76" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="290" y="83.0" text-anchor="middle" style="font:600 11px var(--font-mono)">feature</text></g></g><g><line x1="274" y1="92" x2="244.9" y2="121.1" stroke="var(--muted)" stroke-width="1.5"/><path d="M240,126 L242.1,118.2 L247.8,123.9 z" fill="var(--muted)"/></g></g></g>
+<g class="mv" data-move="0:0,0 2:79,0 3:179,0 4:-150,0"><g data-hot="2-3"><g><rect x="179.0" y="14" width="64" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="211" y="31.0" text-anchor="middle" style="font:600 11px var(--font-mono)">HEAD</text></g></g><g data-show="0-4"><g><line x1="211" y1="40" x2="211" y2="59" stroke="var(--muted)" stroke-width="1.5"/><path d="M211,66 L207,59 L215,59 z" fill="var(--muted)"/></g></g></g>
+<g data-show="4"><g><line x1="61" y1="40" x2="61" y2="119" stroke="var(--muted)" stroke-width="1.5"/><path d="M61,126 L57,119 L65,119 z" fill="var(--muted)"/></g></g>
+<text x="16" y="188" style="font:400 11px var(--font-mono);fill:var(--muted)">.git/HEAD</text>
+<text x="96" y="188" style="font:400 11px var(--font-mono)" data-show="0-2">ref: refs/heads/main</text>
+<text x="96" y="188" style="font:400 11px var(--font-mono)" data-show="2-4">ref: refs/heads/feature</text>
+<text x="96" y="188" style="font:400 11px var(--font-mono)" data-show="4">65f1585177d6322855d929ab57125205c95d2955</text>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li><code>main</code> is the file <code>.git/refs/heads/main</code> holding commit ID <code>f60a4a1…</code>. <code>HEAD</code> holds the name of a branch, not a commit.</li>
+      <li><code>git branch feature</code> writes a second file with the same commit ID. No commit is written and no file in the working tree changes.</li>
+      <li><code>git switch feature</code> changes <code>.git/HEAD</code> to name <code>feature</code> and updates the index and working tree to its commit, here the same one.</li>
+      <li><code>git commit</code> writes <code>b120d8c</code> with the commit <code>HEAD</code> resolved to as parent, then moves the branch <code>HEAD</code> names: <code>feature</code>. <code>main</code> stays.</li>
+      <li><code>git switch --detach 65f1585</code> writes a commit ID into <code>.git/HEAD</code>. This is a detached <code>HEAD</code>; a new commit here would move only <code>HEAD</code>.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>A branch feels like a folder of commits, and "detached HEAD" sounds like damage.</dd>
+      <dt>Mechanism</dt><dd>A branch is usually a file under <code>refs/heads/</code> holding one commit ID; <code>HEAD</code> usually holds a branch name. <code>git commit</code> and <code>git merge</code> move the branch <code>HEAD</code> names. A merge moves it to the other commit if that commit is a descendant of the current one (fast-forward), otherwise to a new merge commit with two parents.</dd>
+      <dt>Number</dt><dd><span class="big">41 bytes</span> to create a branch: 40 hexadecimal characters and a newline.</dd>
+    </dl>
+  </article>
+
+  <article class="idea-block i4" id="idea4">
+    <h3><span class="idea-no" aria-hidden="true">4</span>Reachability and the reflog</h3>
+    <figure class="anim" aria-label="Small example: a commit made on a detached HEAD, left behind by git switch, found with git reflog and kept with git branch">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 248" role="img" aria-label="Small example: a commit made on a detached HEAD, left behind by git switch, found with git reflog and kept with git branch"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<g><rect x="16.0" y="150" width="90" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="61" y="169" text-anchor="middle" style="font:600 11px var(--font-mono)">65f1585</text></g>
+<g><rect x="196.0" y="150" width="90" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="241" y="169" text-anchor="middle" style="font:600 11px var(--font-mono)">f60a4a1</text></g>
+<g><line x1="196" y1="165" x2="113" y2="165" stroke="var(--muted)" stroke-width="1.5"/><path d="M106,165 L113,161 L113,169 z" fill="var(--muted)"/></g>
+<text x="151" y="158" text-anchor="middle" style="fill:var(--muted)">parent</text>
+<g><rect x="209.0" y="214" width="64" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="241" y="231.0" text-anchor="middle" style="font:600 11px var(--font-mono)">main</text></g>
+<g><line x1="241" y1="214" x2="241" y2="187" stroke="var(--muted)" stroke-width="1.5"/><path d="M241,180 L245,187 L237,187 z" fill="var(--muted)"/></g>
+<g data-show="1"><g data-dim="2-4"><g data-hot="1-2"><rect x="116.0" y="70" width="90" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="161" y="89" text-anchor="middle" style="font:600 11px var(--font-mono)">dbfadb9</text></g><g><line x1="140" y1="100" x2="89.2" y2="145.3" stroke="var(--muted)" stroke-width="1.5"/><path d="M84,150 L86.6,142.4 L91.9,148.3 z" fill="var(--muted)"/></g><text x="122" y="132" style="fill:var(--muted)">parent</text></g></g>
+<g class="mv" data-move="0:0,0 1:100,0 2:269,200"><g><rect x="29.0" y="14" width="64" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="61" y="31.0" text-anchor="middle" style="font:600 11px var(--font-mono)">HEAD</text></g></g>
+<g data-show="0-1"><g><line x1="61" y1="40" x2="61" y2="143" stroke="var(--muted)" stroke-width="1.5"/><path d="M61,150 L57,143 L65,143 z" fill="var(--muted)"/></g></g>
+<g data-show="1-2"><g><line x1="161" y1="40" x2="161" y2="63" stroke="var(--muted)" stroke-width="1.5"/><path d="M161,70 L157,63 L165,63 z" fill="var(--muted)"/></g></g>
+<g data-show="2"><g><line x1="298" y1="227" x2="280" y2="227" stroke="var(--muted)" stroke-width="1.5"/><path d="M273,227 L280,223 L280,231 z" fill="var(--muted)"/></g></g>
+<g data-show="3"><rect x="300" y="14" width="132" height="100" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="310" y="34" style="font:600 11px var(--font-mono)">git reflog</text><text x="310" y="56" style="font:400 11px var(--font-mono)">f60a4a1 HEAD@{0}</text><text x="310" y="77" style="font:400 11px var(--font-mono)">dbfadb9 HEAD@{1}</text><text x="310" y="98" style="font:400 11px var(--font-mono)">65f1585 HEAD@{2}</text><g data-hot="3"><rect x="304" y="63" width="124" height="21" rx="4" fill="none" stroke="var(--line)"/></g></g>
+<g data-show="4"><g data-hot="4"><rect x="135.0" y="14" width="52" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="161" y="31.0" text-anchor="middle" style="font:600 11px var(--font-mono)">try</text></g><g><line x1="161" y1="40" x2="161" y2="63" stroke="var(--muted)" stroke-width="1.5"/><path d="M161,70 L157,63 L165,63 z" fill="var(--muted)"/></g></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>A separate run from the same two commits: <code>HEAD</code> is detached at <code>65f1585</code>; <code>main</code> points to <code>f60a4a1</code>.</li>
+      <li><code>git commit</code> writes <code>dbfadb9</code> with parent <code>65f1585</code> and moves <code>HEAD</code> to it. No branch points to <code>dbfadb9</code>.</li>
+      <li><code>git switch main</code>: <code>HEAD</code> names <code>main</code> again. No ref reaches <code>dbfadb9</code> now, and Git warns "you are leaving 1 commit behind".</li>
+      <li><code>git reflog</code> lists the values <code>HEAD</code> had, newest first. <code>dbfadb9</code> is <code>HEAD@{1}</code>, the value before the switch.</li>
+      <li><code>git branch try dbfadb9</code> writes a ref to it. The commit is reachable again, and <code>git gc</code> will not delete it.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>After <code>git reset --hard</code>, a deleted branch or leaving a detached <code>HEAD</code>, commits seem gone.</dd>
+      <dt>Mechanism</dt><dd>They are still stored, but unreachable: no chain of tags, parents and trees leads to them from a ref. Each move of <code>HEAD</code> or a branch is logged in its reflog, so <code>git reflog</code> shows the old ID. <code>git gc</code> deletes only objects that no ref or reflog entry reaches. Uncommitted changes that <code>reset --hard</code> overwrites are in no reflog.</dd>
+      <dt>Number</dt><dd><span class="big">30 days</span> before Git prunes a reflog entry for a commit the branch tip no longer reaches; 90 days for other entries.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q3" data-ok="b">Answer: it stays stored, and <code>git reflog</code> finds it. Switching away removes the only ref to the commit, not the commit. <code>HEAD</code>'s reflog still lists its ID until the entry expires.</div>
+  </article>
+</section>
+
+<section id="story" data-rail="One run" data-time="2 min">
+  <h2>The example repository, end to end</h2>
+  <p>Six steps on the two-file repository, with real output, shortened. Step through at your own pace.</p>
+  <div class="stepper">
+    <div class="st-head">
+      <div class="st-dots" role="group" aria-label="Steps">
+        <button class="st-dot i2" data-go="0" aria-current="step" aria-label="Step 1">1</button>
+        <button class="st-dot i1" data-go="1" aria-label="Step 2">2</button>
+        <button class="st-dot i1" data-go="2" aria-label="Step 3">3</button>
+        <button class="st-dot i3" data-go="3" aria-label="Step 4">4</button>
+        <button class="st-dot i3" data-go="4" aria-label="Step 5">5</button>
+        <button class="st-dot i4" data-go="5" aria-label="Step 6">6</button>
+      </div>
+      <div class="st-btns">
+        <button class="st-btn st-prev" disabled>Back</button>
+        <button class="st-btn st-next">Next</button>
+        <button class="st-btn st-all" aria-pressed="false">Show all</button>
+      </div>
+    </div>
+    <div class="st-step i2" data-step="0">
+      <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: The index</span>Stage two files</h3>
+      <p>In a new repository (<code>git init -b main</code>), <code>git add</code> writes two blobs into <code>.git/objects/</code> and two index entries. Nothing else exists yet: no tree, no commit, no branch file.</p>
+<pre>$ git add README.md app.py
+$ git ls-files -s
+100644 310f3980a081a8b4db0c21b53c3994c75fb2e367 0	README.md
+100644 c471b2f5ecff68eddab0743a4b348a6db466ac01 0	app.py</pre>
+    </div>
+    <div class="st-step i1" data-step="1" hidden>
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Objects</span>First commit</h3>
+      <p><code>git commit</code> writes tree <code>f4ba090</code> and commit <code>65f1585</code>, then creates <code>refs/heads/main</code>, the branch <code>HEAD</code> already named.</p>
+<pre>$ git commit -m "Add README and app"
+$ git cat-file -p HEAD
+tree f4ba0905791cd73cd52ad77c21b3d2ac7854af7b
+author Maya &lt;maya@example.com&gt; 1759158600 +0000
+committer Maya &lt;maya@example.com&gt; 1759158600 +0000
+
+Add README and app
+$ cat .git/HEAD .git/refs/heads/main
+ref: refs/heads/main
+65f1585177d6322855d929ab57125205c95d2955</pre>
+    </div>
+    <div class="st-step i1" data-step="2" hidden>
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Objects</span>Second commit</h3>
+      <p>After editing, adding and committing <code>app.py</code>, the new tree reuses blob <code>310f398</code> for the unchanged <code>README.md</code>. The commit names its parent.</p>
+<pre>$ git cat-file -p HEAD
+tree 12f5c96217f5f7374424e0349d34fd52ab0010d0
+parent 65f1585177d6322855d929ab57125205c95d2955
+...
+$ git cat-file -p HEAD^{tree}
+100644 blob 310f3980a081a8b4db0c21b53c3994c75fb2e367	README.md
+100644 blob 3d6edeb28df876e57eb5de29111a050bbaef20cc	app.py</pre>
+    </div>
+    <div class="st-step i3" data-step="3" hidden>
+      <h3><span class="idea-no" aria-hidden="true">3</span><span class="idea-name">uses idea 3: Refs and HEAD</span>Commit on a branch</h3>
+      <p><code>git switch -c feature</code> creates the branch and points <code>HEAD</code> at it in one step. The next commit moves only <code>feature</code>.</p>
+<pre>$ git switch -c feature
+$ git commit -am "Add sale"
+$ cat .git/refs/heads/main .git/refs/heads/feature
+f60a4a123190c897dafcc1fddd89fd66834ba0e1
+b120d8c50049af41d87114d3c867118463b05aa2</pre>
+    </div>
+    <div class="st-step i3" data-step="4" hidden>
+      <h3><span class="idea-no" aria-hidden="true">3</span><span class="idea-name">uses idea 3: Refs and HEAD</span>Fast-forward merge</h3>
+      <p><code>main</code> is an ancestor of <code>feature</code>, so the merge writes no commit; it moves <code>main</code> to <code>b120d8c</code>. Then <code>feature</code> is deleted: one file and its reflog.</p>
+<pre>$ git switch main
+$ git merge feature
+Updating f60a4a1..b120d8c
+Fast-forward
+$ git branch -d feature
+Deleted branch feature (was b120d8c).</pre>
+    </div>
+    <div class="st-step i4" data-step="5" hidden>
+      <h3><span class="idea-no" aria-hidden="true">4</span><span class="idea-name">uses idea 4: Reachability and the reflog</span>Undo a reset</h3>
+      <p><code>git reset --hard HEAD~1</code> moves <code>main</code> back to <code>f60a4a1</code>. No branch reaches <code>b120d8c</code> any more, but <code>HEAD</code>'s reflog still lists it, so a new branch makes it reachable again. (<code>git switch</code> is logged as "checkout".)</p>
+<pre>$ git reset --hard HEAD~1
+$ git reflog -3
+f60a4a1 HEAD@{0}: reset: moving to HEAD~1
+b120d8c HEAD@{1}: merge feature: Fast-forward
+f60a4a1 HEAD@{2}: checkout: moving from feature to main
+$ git branch rescue b120d8c</pre>
+    </div>
+  </div>
+</section>
+
+<section id="check" data-time="2 min">
+  <h2>Check yourself</h2>
+  <p>Six situations to apply the ideas to. Answer from memory; each feedback points back to the idea it uses.</p>
+  <div class="cq-list">
+    <div class="cq" data-ok="b" data-idea="3">
+      <div class="pq-q">On <code>main</code> you run <code>git branch hotfix</code>, then edit, add and commit without switching. Which ref moves to the new commit?</div>
+      <div class="opts"><button class="opt" data-v="a"><code>hotfix</code>, because it is the newest branch</button><button class="opt" data-v="b"><code>main</code>, because <code>HEAD</code> still names it</button><button class="opt" data-v="c">Both, because they pointed to one commit</button></div>
+      <div class="cq-fb" hidden><code>git branch</code> writes a ref but does not change <code>HEAD</code>; <code>git commit</code> moves the branch <code>HEAD</code> names. <p class="why-not" data-v="a" hidden>Age plays no role: only the branch named in <code>.git/HEAD</code> moves, and that is still <code>main</code>.</p><p class="why-not" data-v="c" hidden>Two refs with the same commit ID are two separate files; a commit rewrites only the one <code>HEAD</code> names.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+    <div class="cq" data-ok="b" data-idea="1">
+      <div class="pq-q">You rename <code>README.md</code> to <code>README.txt</code> with <code>git mv</code>, change nothing else, and commit. Which new objects does the commit add?</div>
+      <div class="opts"><button class="opt" data-v="a">A new blob, a new tree and a new commit</button><button class="opt" data-v="b">A new tree and a new commit, no new blob</button><button class="opt" data-v="c">Only a new commit, no new tree or blob</button></div>
+      <div class="cq-fb" hidden>The content is unchanged, so the blob ID stays <code>310f398</code>; the name lives in the tree, so the tree changes, and the commit points to the new tree. <p class="why-not" data-v="a" hidden>A blob holds only content, not the file name, so the same content keeps the same blob.</p><p class="why-not" data-v="c" hidden>The tree lists file names; a new name means a different tree with a different ID.</p> <a href="#idea1">Idea 1</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="3">
+      <div class="pq-q">Since <code>feature</code> branched off <code>main</code>, each of them got one new commit. What does <code>git merge feature</code> on <code>main</code> do?</div>
+      <div class="opts"><button class="opt" data-v="a">Writes a merge commit with two parents</button><button class="opt" data-v="b">Moves <code>main</code> to the tip of <code>feature</code></button><button class="opt" data-v="c">Copies the <code>feature</code> commit onto <code>main</code></button></div>
+      <div class="cq-fb" hidden>The histories have diverged: the tip of <code>feature</code> is not a descendant of <code>main</code>'s commit. Git writes a merge commit whose parents are both tips and moves <code>main</code> to it. <p class="why-not" data-v="b" hidden>Moving <code>main</code> would drop <code>main</code>'s own new commit from the branch; a fast-forward needs the other tip to be a descendant of the current one.</p><p class="why-not" data-v="c" hidden><code>git merge</code> does not copy commits; objects never change, and the merge commit simply names the existing tip as its second parent.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+    <div class="cq" data-ok="b" data-idea="4">
+      <div class="pq-q">An hour ago you ran <code>git reset --hard HEAD~2</code> on <code>main</code>. Now you want those two commits back. What works?</div>
+      <div class="opts"><button class="opt" data-v="a">Nothing: <code>reset --hard</code> deleted both commits</button><button class="opt" data-v="b"><code>git reflog</code>, then a branch at the old ID</button><button class="opt" data-v="c"><code>git add .</code> and commit the files again</button></div>
+      <div class="cq-fb" hidden>The reset only moved <code>main</code>; the commits are still stored, and the reflog entry just before the reset holds the old ID. <code>git branch rescue &lt;id&gt;</code> makes them reachable. <p class="why-not" data-v="a" hidden><code>reset --hard</code> overwrites the working tree and moves the branch; it does not delete objects, and <code>git gc</code> keeps anything a reflog entry reaches.</p><p class="why-not" data-v="c" hidden>The working tree now matches the older commit, so there is nothing of the two commits left to add.</p> <a href="#idea4">Idea 4</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="2">
+      <div class="pq-q">During a merge conflict, <code>git ls-files -s</code> lists <code>app.py</code> three times, with stage numbers 1, 2 and 3. What are the three entries?</div>
+      <div class="opts"><button class="opt" data-v="a">The common ancestor, <code>HEAD</code> and the other branch</button><button class="opt" data-v="b">The three last commits that changed <code>app.py</code></button><button class="opt" data-v="c">Three copies of <code>app.py</code> in the working tree</button></div>
+      <div class="cq-fb" hidden>A conflicted path keeps one index entry per side: stage 1 the common ancestor, 2 <code>HEAD</code>, 3 <code>MERGE_HEAD</code>. <code>git add</code> of the resolved file replaces them with one stage 0 entry. <p class="why-not" data-v="b" hidden>The index holds the next commit, not history; older versions live in commits, not in index stages.</p><p class="why-not" data-v="c" hidden>The working tree has one <code>app.py</code>, with conflict markers; the three versions are in the index.</p> <a href="#idea2">Idea 2</a></div>
+    </div>
+    <div class="cq" data-ok="b" data-idea="1">
+      <div class="pq-q">You run <code>git commit --amend</code> to fix a typo in the last commit's message. What happens to the old commit?</div>
+      <div class="opts"><button class="opt" data-v="a">Git rewrites it in place with the new message</button><button class="opt" data-v="b">A new commit replaces it on the branch</button><button class="opt" data-v="c">Git deletes it from <code>.git/objects</code> at once</button></div>
+      <div class="cq-fb" hidden>The message is part of the content, so the fixed commit has a new ID; Git writes it with the same parent and moves the branch to it. The old commit stays stored and is listed in the reflog. <p class="why-not" data-v="a" hidden>Objects never change: an ID is the hash of the content, so different content means a different object.</p><p class="why-not" data-v="c" hidden>Nothing is deleted when a ref moves; <code>git gc</code> prunes only objects that no ref or reflog entry reaches.</p> <a href="#idea1">Idea 1</a></div>
+    </div>
+  </div>
+  <p class="score" id="score" hidden></p>
+  <div class="selfx">
+    <label class="pq-q" for="selfx-a">Explain to a colleague what <code>git commit</code> changes inside <code>.git</code>, in two or three sentences, without scrolling up.</label>
+    <textarea id="selfx-a" placeholder="Write it from memory, then compare."></textarea>
+    <details><summary>Compare with a model answer</summary><p>It turns the index into tree objects and writes a commit object with the top tree, the commit <code>HEAD</code> resolves to as parent, the author and the message. Then it moves the branch that <code>HEAD</code> names to the new commit (or <code>HEAD</code> itself, if detached) and logs the move in the reflog. The working tree is not read.</p></details>
+  </div>
+</section>
+
+<section id="recap">
+  <h2>Recap</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 680 326" role="img" aria-label="Inside .git: git add copies files from the working tree into the index; git commit turns the index into a commit object, which points to a tree, which lists blobs. The branch main points to the commit, HEAD names main, and the reflog records every move of HEAD."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="300" y="14" width="150" height="56" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="312" y="36" style="font-weight:600">Reflog</text>
+<text x="312" y="58" style="font:400 11px var(--font-mono)">f60a4a1 HEAD@{0}</text>
+<text x="436" y="37" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<g><line x1="450" y1="27" x2="518" y2="27" stroke="var(--muted)" stroke-width="1.5"/><path d="M525,27 L518,31 L518,23 z" fill="var(--muted)"/></g>
+<text x="487" y="20" text-anchor="middle" style="fill:var(--muted)">records</text>
+<g><rect x="525.0" y="14" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="560" y="31.0" text-anchor="middle" style="font:600 11px var(--font-mono)">HEAD</text></g>
+<text x="612" y="32" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<g><line x1="560" y1="40" x2="560" y2="67" stroke="var(--muted)" stroke-width="1.5"/><path d="M560,74 L556,67 L564,67 z" fill="var(--muted)"/></g>
+<text x="568" y="61" style="fill:var(--muted)">points to</text>
+<g><rect x="525.0" y="74" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="560" y="91.0" text-anchor="middle" style="font:600 11px var(--font-mono)">main</text></g>
+<rect x="440" y="108" width="232" height="210" rx="0" fill="var(--surface)" stroke="var(--control)"/>
+<g><line x1="560" y1="100" x2="560" y2="133" stroke="var(--muted)" stroke-width="1.5"/><path d="M560,140 L556,133 L564,133 z" fill="var(--muted)"/></g>
+<text x="568" y="128" style="fill:var(--muted)">points to</text>
+<rect x="488" y="140" width="144" height="34" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="560" y="161" text-anchor="middle" style="font:400 11px var(--font-mono)">commit f60a4a1</text>
+<g><line x1="560" y1="174" x2="560" y2="199" stroke="var(--muted)" stroke-width="1.5"/><path d="M560,206 L556,199 L564,199 z" fill="var(--muted)"/></g>
+<text x="568" y="194" style="fill:var(--muted)">points to</text>
+<rect x="500" y="206" width="120" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="560" y="225" text-anchor="middle" style="font:400 11px var(--font-mono)">tree 12f5c96</text>
+<g><line x1="530" y1="236" x2="507.1" y2="257.2" stroke="var(--muted)" stroke-width="1.5"/><path d="M502,262 L504.4,254.3 L509.9,260.2 z" fill="var(--muted)"/></g>
+<g><line x1="590" y1="236" x2="607.5" y2="256.7" stroke="var(--muted)" stroke-width="1.5"/><path d="M612,262 L604.4,259.2 L610.5,254.1 z" fill="var(--muted)"/></g>
+<text x="560" y="256" text-anchor="middle" style="fill:var(--muted)">lists</text>
+<rect x="452" y="262" width="100" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="502" y="281" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 310f398</text>
+<rect x="564" y="262" width="96" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="612" y="281" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 3d6edeb</text>
+<text x="458" y="305" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="472" y="304" style="font-weight:600">Object database</text>
+<rect x="12" y="120" width="140" height="84" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="24" y="142" style="font-weight:600">Working tree</text>
+<text x="24" y="166" style="font:400 11px var(--font-mono)">README.md</text>
+<text x="24" y="188" style="font:400 11px var(--font-mono)">app.py</text>
+<g><line x1="152" y1="162" x2="209" y2="162" stroke="var(--muted)" stroke-width="1.5"/><path d="M216,162 L209,166 L209,158 z" fill="var(--muted)"/></g>
+<text x="184" y="154" text-anchor="middle" style="font:400 11px var(--font-mono);fill:var(--muted)">git add</text>
+<rect x="216" y="120" width="150" height="84" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="228" y="142" style="font-weight:600">Index</text>
+<text x="350" y="143" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="228" y="166" style="font:400 11px var(--font-mono)">README.md</text>
+<text x="298" y="166" style="font:400 11px var(--font-mono)">310f398</text>
+<text x="228" y="188" style="font:400 11px var(--font-mono)">app.py</text>
+<text x="298" y="188" style="font:400 11px var(--font-mono)">3d6edeb</text>
+<g><line x1="366" y1="157" x2="481" y2="157" stroke="var(--muted)" stroke-width="1.5"/><path d="M488,157 L481,161 L481,153 z" fill="var(--muted)"/></g>
+<text x="403" y="149" text-anchor="middle" style="font:400 11px var(--font-mono);fill:var(--muted)">git commit</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 452" role="img" aria-label="Inside .git: git add copies files from the working tree into the index; git commit turns the index into a commit object, which points to a tree, which lists blobs. The branch main points to the commit, HEAD names main, and the reflog records every move of HEAD."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="8" y="8" width="192" height="62" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="30" style="font-weight:600">Working tree</text>
+<text x="20" y="54" style="font:400 11px var(--font-mono)">README.md  app.py</text>
+<g><line x1="60" y1="70" x2="60" y2="97" stroke="var(--muted)" stroke-width="1.5"/><path d="M60,104 L56,97 L64,97 z" fill="var(--muted)"/></g>
+<text x="68" y="92" style="font:400 11px var(--font-mono);fill:var(--muted)">git add</text>
+<rect x="8" y="104" width="192" height="84" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="126" style="font-weight:600">Index</text>
+<text x="186" y="127" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="20" y="150" style="font:400 11px var(--font-mono)">README.md</text>
+<text x="100" y="150" style="font:400 11px var(--font-mono)">310f398</text>
+<text x="20" y="172" style="font:400 11px var(--font-mono)">app.py</text>
+<text x="100" y="172" style="font:400 11px var(--font-mono)">3d6edeb</text>
+<rect x="236" y="8" width="116" height="52" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="246" y="28" style="font-weight:600">Reflog</text>
+<text x="338" y="29" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<text x="246" y="49" style="font:400 11px var(--font-mono)">HEAD@{0}</text>
+<g><line x1="294" y1="60" x2="294" y2="85" stroke="var(--muted)" stroke-width="1.5"/><path d="M294,92 L290,85 L298,85 z" fill="var(--muted)"/></g>
+<text x="302" y="80" style="fill:var(--muted)">records</text>
+<g><rect x="259.0" y="92" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="294" y="109.0" text-anchor="middle" style="font:600 11px var(--font-mono)">HEAD</text></g>
+<text x="342" y="110" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<g><line x1="294" y1="118" x2="294" y2="145" stroke="var(--muted)" stroke-width="1.5"/><path d="M294,152 L290,145 L298,145 z" fill="var(--muted)"/></g>
+<text x="302" y="140" style="fill:var(--muted)">points to</text>
+<g><rect x="259.0" y="152" width="70" height="26" rx="13.0" fill="var(--surface)" stroke="var(--control)"/><text x="294" y="169.0" text-anchor="middle" style="font:600 11px var(--font-mono)">main</text></g>
+<rect x="4" y="214" width="352" height="232" rx="0" fill="var(--surface)" stroke="var(--control)"/>
+<g><line x1="294" y1="178" x2="294" y2="241" stroke="var(--muted)" stroke-width="1.5"/><path d="M294,248 L290,241 L298,241 z" fill="var(--muted)"/></g>
+<text x="302" y="202" style="fill:var(--muted)">points to</text>
+<g><line x1="150" y1="188" x2="224.9" y2="257.2" stroke="var(--muted)" stroke-width="1.5"/><path d="M230,262 L222.1,260.2 L227.6,254.3 z" fill="var(--muted)"/></g>
+<text x="62" y="234" style="font:400 11px var(--font-mono);fill:var(--muted)">git commit</text>
+<rect x="230" y="248" width="118" height="34" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="289" y="269" text-anchor="middle" style="font:400 11px var(--font-mono)">commit f60a4a1</text>
+<g><line x1="289" y1="282" x2="289" y2="303" stroke="var(--muted)" stroke-width="1.5"/><path d="M289,310 L285,303 L293,303 z" fill="var(--muted)"/></g>
+<text x="281" y="300" text-anchor="end" style="fill:var(--muted)">points to</text>
+<rect x="236" y="310" width="106" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="289" y="329" text-anchor="middle" style="font:400 11px var(--font-mono)">tree 12f5c96</text>
+<g><line x1="266" y1="340" x2="192.4" y2="371.3" stroke="var(--muted)" stroke-width="1.5"/><path d="M186,374 L190.9,367.6 L194,374.9 z" fill="var(--muted)"/></g>
+<g><line x1="312" y1="340" x2="299" y2="367.7" stroke="var(--muted)" stroke-width="1.5"/><path d="M296,374 L295.4,366 L302.6,369.4 z" fill="var(--muted)"/></g>
+<text x="260" y="364" text-anchor="middle" style="fill:var(--muted)">lists</text>
+<rect x="120" y="374" width="104" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="172" y="393" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 310f398</text>
+<rect x="236" y="374" width="106" height="30" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="289" y="393" text-anchor="middle" style="font:400 11px var(--font-mono)">blob 3d6edeb</text>
+<text x="20" y="434" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="34" y="433" style="font-weight:600">Object database</text>
+</g></svg></div>
+  </figure>
+  <ul class="recap-lines">
+    <li class="i1"><span class="itag"><span class="n">1</span>Objects</span><span>Blobs, trees and commits are named by the hash of their content and never change; a commit points to a full snapshot that reuses unchanged blobs.</span></li>
+    <li class="i2"><span class="itag"><span class="n">2</span>The index</span><span><code>git add</code> writes a blob and updates the index; <code>git commit</code> builds the tree from the index, not from your files.</span></li>
+    <li class="i3"><span class="itag"><span class="n">3</span>Refs and HEAD</span><span>A branch is a file with a commit ID; <code>HEAD</code> names the branch that <code>commit</code>, <code>merge</code> and <code>reset</code> move.</span></li>
+    <li class="i4"><span class="itag"><span class="n">4</span>Reachability and the reflog</span><span>A commit no ref reaches is still stored; <code>git reflog</code> finds its ID and a new branch keeps it.</span></li>
+  </ul>
+</section>
+
+<section id="reference" data-time="as needed">
+  <h2>Reference</h2>
+  <p>Open only what you need.</p>
+  <div class="ref-list">
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Commands and what they change</span></summary>
+<div class="ref-body">
+<div class="tbl-wrap"><table><tr><th>Command</th><th>Objects</th><th>Index</th><th>Refs and HEAD</th><th>Working tree</th></tr>
+<tr><td><code>git add &lt;file&gt;</code></td><td>writes a blob</td><td>entry points at the blob</td><td>no change</td><td>no change</td></tr>
+<tr><td><code>git commit</code></td><td>writes trees and a commit</td><td>no change</td><td>moves the branch <code>HEAD</code> names (or <code>HEAD</code>, if detached)</td><td>not read</td></tr>
+<tr><td><code>git commit --amend</code></td><td>writes a new commit with the same parent</td><td>no change</td><td>moves the branch to it</td><td>not read</td></tr>
+<tr><td><code>git branch &lt;name&gt;</code></td><td>none</td><td>no change</td><td>new ref at the current commit</td><td>no change</td></tr>
+<tr><td><code>git switch &lt;branch&gt;</code></td><td>none</td><td>set to the branch's commit</td><td><code>HEAD</code> names the branch</td><td>updated</td></tr>
+<tr><td><code>git switch --detach &lt;commit&gt;</code>, <code>git checkout &lt;commit&gt;</code></td><td>none</td><td>set to the commit</td><td><code>HEAD</code> holds the commit ID</td><td>updated</td></tr>
+<tr><td><code>git merge</code>, fast-forward</td><td>none</td><td>updated</td><td>current branch moves to the other commit</td><td>updated</td></tr>
+<tr><td><code>git merge</code>, true merge</td><td>writes a merge commit with both tips as parents</td><td>updated</td><td>current branch moves to the merge commit</td><td>updated</td></tr>
+<tr><td><code>git reset --hard &lt;commit&gt;</code></td><td>none</td><td>set to the commit</td><td>moves the branch <code>HEAD</code> names</td><td>overwritten</td></tr>
+<tr><td><code>git branch -d &lt;name&gt;</code></td><td>none</td><td>no change</td><td>deletes the ref and its reflog</td><td>no change</td></tr>
+</table></div>
+<p>Every update of <code>HEAD</code> or a branch also adds an entry to its reflog. <code>git switch</code> stops instead of overwriting local changes it would lose, unless told otherwise; <code>git reset --hard</code> does not check.</p></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Layout of .git</span></summary>
+<div class="ref-body">
+<div class="tbl-wrap"><table><tr><th>Path</th><th>Holds</th></tr>
+<tr><td><code>HEAD</code></td><td><code>ref: refs/heads/main</code>, or a commit ID when detached</td></tr>
+<tr><td><code>index</code></td><td>the index (staging area); created by the first <code>git add</code></td></tr>
+<tr><td><code>objects/</code></td><td>loose objects in <code>objects/31/0f3980…</code> (first 2 hex characters as directory, the other 38 as file name), packfiles in <code>objects/pack/</code></td></tr>
+<tr><td><code>refs/heads/</code></td><td>branches, one file per branch</td></tr>
+<tr><td><code>refs/tags/</code></td><td>tags</td></tr>
+<tr><td><code>refs/remotes/</code></td><td>remote-tracking branches such as <code>origin/main</code>, updated by <code>git fetch</code></td></tr>
+<tr><td><code>packed-refs</code></td><td>refs packed into one file by <code>git gc</code>; Git checks <code>refs/</code> first, then this file</td></tr>
+<tr><td><code>logs/</code></td><td>the reflogs: <code>logs/HEAD</code>, <code>logs/refs/heads/main</code></td></tr>
+<tr><td><code>config</code>, <code>hooks/</code>, <code>info/</code>, <code>description</code></td><td>repository settings, hook scripts, a local exclude file; <code>description</code> is used only by GitWeb</td></tr>
+</table></div></div>
+</details>
+<details class="ref i1"><summary><span class="itag"><span class="n">1</span>Objects</span><span>Object format and storage</span></summary>
+<div class="ref-body">
+<p>Git builds a header from the object type, a space, the content size in bytes and a null byte, appends the content and takes the SHA-1 of the result. That hash is the object ID. The stored file is the same bytes compressed with zlib.</p>
+<pre>$ printf '# shop\n' | git hash-object --stdin
+310f3980a081a8b4db0c21b53c3994c75fb2e367
+$ printf 'blob 7\0# shop\n' | shasum
+310f3980a081a8b4db0c21b53c3994c75fb2e367  -</pre>
+<div class="tbl-wrap"><table><tr><th>Type</th><th>Content</th></tr>
+<tr><td>blob</td><td>file content only, no name, no mode</td></tr>
+<tr><td>tree</td><td>one entry per file or directory: mode, type, object ID, name. Modes: <code>100644</code> file, <code>100755</code> executable, <code>120000</code> symbolic link, <code>040000</code> directory, <code>160000</code> gitlink (submodule)</td></tr>
+<tr><td>commit</td><td>tree ID, parent IDs (0 for the first commit, 1 normally, 2 or more for a merge), author and committer with time, message</td></tr>
+<tr><td>tag object</td><td>object ID and type it tags, tagger, date, message; written by an annotated tag (<code>git tag -a</code>)</td></tr>
+</table></div>
+<p>New objects are written as single "loose" files. <code>git gc</code> packs them into a packfile, where similar objects are stored as deltas against each other, and removes unreachable objects. Commands that create objects run <code>git gc --auto</code>, which packs once there are more than about 6,700 loose objects (<code>gc.auto</code>) or more than 50 packs (<code>gc.autoPackLimit</code>).</p></div>
+</details>
+<details class="ref i2"><summary><span class="itag"><span class="n">2</span>The index</span><span>Index entries and git status</span></summary>
+<div class="ref-body">
+<p>Each entry has four fields: file type, blob ID, stage number (0 normally; 1, 2, 3 during a conflict) and path. The index is a flat list, not a tree; <code>git commit</code> turns it into trees.</p>
+<pre>$ git ls-files -s
+100644 310f3980a081a8b4db0c21b53c3994c75fb2e367 0	README.md
+100644 3d6edeb28df876e57eb5de29111a050bbaef20cc 0	app.py</pre>
+<p>In <code>git status --short</code>, outside a merge conflict, the first column (X) shows the index compared with <code>HEAD</code> and the second (Y) the working tree compared with the index. <code>??</code> marks a file the index does not list.</p></div>
+</details>
+<details class="ref i3"><summary><span class="itag"><span class="n">3</span>Refs and HEAD</span><span>Kinds of refs</span></summary>
+<div class="ref-body">
+<div class="tbl-wrap"><table><tr><th>Ref</th><th>Points to</th><th>Moves when</th></tr>
+<tr><td>branch, <code>refs/heads/&lt;name&gt;</code></td><td>a commit</td><td>you commit, merge or reset on it</td></tr>
+<tr><td>lightweight tag, <code>refs/tags/&lt;name&gt;</code></td><td>a commit (or any object)</td><td>never, by convention</td></tr>
+<tr><td>annotated tag, <code>refs/tags/&lt;name&gt;</code></td><td>a tag object, which points to a commit</td><td>never, by convention</td></tr>
+<tr><td>remote-tracking branch, <code>refs/remotes/&lt;remote&gt;/&lt;branch&gt;</code></td><td>a commit: the last known state of the remote branch</td><td><code>git fetch</code>; <code>HEAD</code> never names it, so you cannot commit on it</td></tr>
+<tr><td><code>HEAD</code></td><td>a branch (symbolic ref), or a commit when detached</td><td><code>git switch</code>, <code>git checkout</code></td></tr>
+</table></div>
+<p>Read and set refs with <code>git symbolic-ref HEAD</code> and <code>git update-ref</code> rather than editing the files: <code>update-ref</code> also writes the reflog. In a detached <code>HEAD</code>, <code>git switch -c &lt;name&gt;</code> creates a branch at the current commit and attaches <code>HEAD</code> to it; <code>git branch &lt;name&gt;</code> creates the branch but leaves <code>HEAD</code> detached.</p></div>
+</details>
+<details class="ref i4"><summary><span class="itag"><span class="n">4</span>Reachability and the reflog</span><span>Recovering commits</span></summary>
+<div class="ref-body">
+<p>An object is reachable if you can get to it from a ref by following tags to what they tag, commits to their parents and trees, and trees to their trees and blobs. Reflog entries count: an amended or reset commit stays reachable while an entry lists it.</p>
+<pre>$ git reflog                       # HEAD's moves, newest first
+$ git reflog main                  # one branch's moves
+$ git log -g                       # the same as full log entries
+$ git branch rescue HEAD@{1}       # make a commit reachable again
+$ git fsck --full                  # without a reflog: list dangling objects</pre>
+<div class="tbl-wrap"><table><tr><th>Setting</th><th>Default</th><th>Effect</th></tr>
+<tr><td><code>gc.reflogExpire</code></td><td>90 days</td><td>reflog entries older than this are pruned</td></tr>
+<tr><td><code>gc.reflogExpireUnreachable</code></td><td>30 days</td><td>same, for entries not reachable from the current branch tip</td></tr>
+<tr><td><code>gc.pruneExpire</code></td><td>2 weeks</td><td><code>git gc</code> deletes unreachable loose objects older than this</td></tr>
+</table></div>
+<p>Reflogs are local and not shared with remotes. Deleting a branch deletes its reflog; <code>HEAD</code>'s reflog keeps the entries.</p></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Commands to look inside</span></summary>
+<div class="ref-body">
+<div class="tbl-wrap"><table><tr><th>Command</th><th>Shows</th></tr>
+<tr><td><code>git cat-file -p &lt;id&gt;</code></td><td>an object's content, formatted by type</td></tr>
+<tr><td><code>git cat-file -t &lt;id&gt;</code>, <code>-s</code></td><td>its type, its size</td></tr>
+<tr><td><code>git cat-file -p HEAD^{tree}</code></td><td>the top tree of the current commit</td></tr>
+<tr><td><code>git ls-tree -r HEAD</code></td><td>all files of a commit with blob IDs</td></tr>
+<tr><td><code>git ls-files -s</code></td><td>the index</td></tr>
+<tr><td><code>git symbolic-ref HEAD</code></td><td>the branch <code>HEAD</code> names</td></tr>
+<tr><td><code>git hash-object &lt;file&gt;</code></td><td>the ID a file's content would get (<code>-w</code> also stores it)</td></tr>
+</table></div>
+<p>These are plumbing commands, meant for scripts and for looking inside; the everyday commands are called porcelain.</p></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Sources</span></summary>
+<div class="ref-body">
+<p>Every fact on this page comes from these pages, read in December 2026. The IDs and command output come from a scratch repository built with Git 2.54.0 (author Maya, fixed dates).</p>
+<ul class="goals">
+<li>Pro Git, 2nd edition (Scott Chacon, Ben Straub), chapter 10: <a href="https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain">10.1 Plumbing and Porcelain</a>, <a href="https://git-scm.com/book/en/v2/Git-Internals-Git-Objects">10.2 Git Objects</a>, <a href="https://git-scm.com/book/en/v2/Git-Internals-Git-References">10.3 Git References</a>, <a href="https://git-scm.com/book/en/v2/Git-Internals-Packfiles">10.4 Packfiles</a>, <a href="https://git-scm.com/book/en/v2/Git-Internals-Maintenance-and-Data-Recovery">10.7 Maintenance and Data Recovery</a>.</li>
+<li>Pro Git, other sections: <a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell">3.1 Branches in a Nutshell</a> (41 bytes per branch), <a href="https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging">3.2 Basic Branching and Merging</a>, <a href="https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified">7.7 Reset Demystified</a>.</li>
+<li>Git reference: <a href="https://git-scm.com/docs/gitdatamodel">gitdatamodel</a> (objects, refs, index, reflogs; the 2-of-1,000-files example), <a href="https://git-scm.com/docs/gitglossary">gitglossary</a>.</li>
+<li>Git commands: <a href="https://git-scm.com/docs/git-add">git add</a>, <a href="https://git-scm.com/docs/git-commit">git commit</a>, <a href="https://git-scm.com/docs/git-branch">git branch</a>, <a href="https://git-scm.com/docs/git-switch">git switch</a>, <a href="https://git-scm.com/docs/git-checkout">git checkout</a> (section "Detached HEAD"), <a href="https://git-scm.com/docs/git-merge">git merge</a>, <a href="https://git-scm.com/docs/git-status">git status</a>, <a href="https://git-scm.com/docs/git-reflog">git reflog</a>, <a href="https://git-scm.com/docs/git-gc">git gc</a>.</li>
+</ul></div>
+</details>
+  </div>
+</section>

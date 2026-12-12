@@ -4,7 +4,14 @@ An agent skill that turns a technical explanation - an architecture, a spec, a d
 
 <!-- Add a GIF of a step animation and a screenshot of the example page here. -->
 
-**Example page:** [the skill explained by itself](https://jansvejda.github.io/deep-dive/) (built with the skill, source in `docs/index.html`).
+## Examples
+
+Each page was built with the skill from public sources (page sources in [`docs/src/`](docs/src/)):
+
+- [Inside the .git directory](https://jansvejda.github.io/deep-dive/git.html): objects, the index, refs and the reflog (source: Pro Git, chapter 10)
+- [Row versions, VACUUM and the WAL in PostgreSQL](https://jansvejda.github.io/deep-dive/postgres.html) (source: the PostgreSQL docs)
+- [Raft: how a cluster agrees on one log](https://jansvejda.github.io/deep-dive/raft.html): elections, log replication and safety (source: the Raft paper)
+- [The skill explained by itself](https://jansvejda.github.io/deep-dive/)
 
 ## What the page does
 
@@ -16,7 +23,7 @@ The rules come from learning research, with effect sizes in [`references/evidenc
 - **Guesses before reading** and a **check-yourself quiz** after, with a re-check when the reader comes back a day later (pretesting, retrieval practice, spacing).
 - **Layers**: headline, ideas, story, check, collapsed reference - the reader can stop at any of them.
 - **A text pass** that removes common AI writing patterns ([`references/text-pass.md`](skills/deep-dive/references/text-pass.md)).
-- **A geometry lint** for the SVG diagrams that reports overlapping labels and lines (`scripts/svg-lint.sh`, needs Node and Chromium).
+- **A geometry lint** for the SVG diagrams that reports overlapping labels and lines (`scripts/svg-lint.sh`, needs a Chromium).
 
 ## Install
 
@@ -34,6 +41,10 @@ npx skills add JanSvejda/deep-dive
 ```
 
 or copy `skills/deep-dive/` into the agent's skills folder (for Claude Code: `~/.claude/skills/deep-dive/`).
+
+Tested with Claude Code. Other agents that read `SKILL.md` (Codex and others) should work, since the skill is plain instructions plus a Python build script, but they have not been tested yet. Reports and fixes are welcome.
+
+**Requirements:** Python 3 for the build. The geometry lint needs bash and a Chromium (installed Chrome, a Playwright download, or `$CHROME`).
 
 ## Use
 

@@ -14,7 +14,7 @@
     if (!box.hasAttribute('data-answer')) box.setAttribute('data-answer', box.innerHTML);
     var g = guesses[q], ok = box.getAttribute('data-ok');
     var head = g ? (g === ok ? '<b>Your guess was right.</b> ' : '<b>You guessed differently.</b> ')
-                 : '<b>Guess ' + q.replace(/\D/g, '') + ':</b> ';
+                 : '<b>Guess ' + q.replace(/\D/g, '') + '.</b> ';
     box.innerHTML = head + box.getAttribute('data-answer');
     box.hidden = false;
   }

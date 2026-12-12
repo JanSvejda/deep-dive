@@ -1,0 +1,1512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL in Operation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Source+Sans+3:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<style>
+/* deep-dive house style: "explorable essay".
+   A calm reading column (680px) on white, figures that break out wider (up to 1080px) and
+   respond to the reader, a quiet section menu in the left margin. Literata for reading,
+   Source Sans 3 for figures, controls and navigation, JetBrains Mono for code and data.
+   Idea colours appear only inside figures and on the idea's number. This file is the whole
+   stylesheet: pages load nothing else. */
+
+/* ---------- tokens ---------- */
+:root {
+  --page: #ffffff;
+  --tint: #f5f6f7;          /* code, reference boxes, inner diagram boxes */
+  --ink: #1a1c1f;
+  --ink-2: #41464d;         /* secondary prose */
+  --muted: #646a73;         /* captions, labels (5.3:1) */
+  --line: #e3e5e8;          /* hairlines */
+  --control: #8b929c;       /* control and boundary edges (3:1) */
+  --focus: #1a1c1f;
+  --ok: #1d6b3a; --ok-tint: #e7f2ea;
+  --no-tint: #f3f1ef;
+  /* idea colours: all pairs separable under protan, deutan and tritan simulation;
+     lines and shapes use --iN, text uses --iN-ink (>= 4.5:1) */
+  --i1: #2153d0; --i2: #0a7d61; --i3: #b83a2e; --i4: #a67c00;
+  --i1-ink: #2153d0; --i2-ink: #0a7d61; --i3-ink: #b83a2e; --i4-ink: #866a00;
+  /* names the diagrams and older markup use */
+  --surface: var(--page); --bg: var(--page); --code-bg: var(--page);
+  --rule: var(--control); --old: #6c727b; --warn: var(--muted); --accent: var(--ink);
+  --pg: #3d6f87; --pg-soft: var(--page); --accent-soft: var(--page); --warn-soft: var(--page); --old-soft: var(--page);
+  --i1-soft: var(--page); --i2-soft: var(--page); --i3-soft: var(--page); --i4-soft: var(--page);
+
+  --font-read: "Literata", Georgia, serif;
+  --font-ui: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-body: var(--font-ui);   /* SVG labels inherit this */
+  --font-head: var(--font-read);
+
+  --text: 680px;
+  --gutter: 24px;
+  --wide: min(1080px, calc(100vw - 2 * var(--gutter)));
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #17191c; --tint: #202328; --ink: #e8e9eb; --ink-2: #c3c7cc; --muted: #9da3ab; --line: #2c3036;
+  --control: #6b727b; --focus: #e8e9eb; --ok: #7fd09a; --ok-tint: #1c2b22; --no-tint: #26241f; --old: #858c96;
+  --i1: #4076b9; --i2: #19966e; --i3: #c04442; --i4: #ca8a10;
+  --i1-ink: #8fb2ff; --i2-ink: #5fd0aa; --i3-ink: #ff8f84; --i4-ink: #f0c060; --pg: #7fb3cc; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --page: #17191c; --tint: #202328; --ink: #e8e9eb; --ink-2: #c3c7cc; --muted: #9da3ab; --line: #2c3036;
+  --control: #6b727b; --focus: #e8e9eb; --ok: #7fd09a; --ok-tint: #1c2b22; --no-tint: #26241f; --old: #858c96;
+  --i1: #4076b9; --i2: #19966e; --i3: #c04442; --i4: #ca8a10;
+  --i1-ink: #8fb2ff; --i2-ink: #5fd0aa; --i3-ink: #ff8f84; --i4-ink: #f0c060; --pg: #7fb3cc; color-scheme: dark; }
+:root { --c: var(--muted); --c-ink: var(--muted); --c-soft: var(--tint); }
+.i1 { --c: var(--i1); --c-ink: var(--i1-ink); }
+.i2 { --c: var(--i2); --c-ink: var(--i2-ink); }
+.i3 { --c: var(--i3); --c-ink: var(--i3-ink); }
+.i4 { --c: var(--i4); --c-ink: var(--i4-ink); }
+.i0 { --c: var(--muted); --c-ink: var(--muted); }
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 19px/1.65 var(--font-read);
+  font-optical-sizing: auto; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--control) var(--page); }
+::selection { background: color-mix(in srgb, var(--i1) 22%, transparent); color: inherit; }
+h1, h2, h3, h4 { font-family: var(--font-read); color: var(--ink); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 4.2vw, 3.4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.018em; }
+h2 { font-size: clamp(1.7rem, 2.6vw, 2.15rem); font-weight: 600; line-height: 1.18; letter-spacing: -.012em; }
+h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.3; }
+h4 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-decoration-line: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+code, kbd, pre, .mono { font-family: var(--font-mono); font-size: .84em; font-variant-ligatures: none; }
+:not(pre) > code { background: var(--tint); padding: .08em .35em; border-radius: 4px; }
+pre { margin: 0; background: var(--tint); border-radius: 8px; padding: 16px 18px; overflow-x: auto; font-size: .78rem; line-height: 1.6; }
+strong, b { font-weight: 600; }
+[hidden] { display: none !important; }
+figure { margin: 0; }
+
+/* ---------- page grid: text column, wide figures ---------- */
+.wrap { padding: 72px var(--gutter) 160px; }
+.wrap > header, .wrap > section { display: block; }
+/* every block sits in the text column; figures and other wide blocks break out */
+.wrap > header > *, .wrap > section > *, .idea-block > * { max-width: var(--text); margin-inline: auto; }
+.wrap > section > .idea-block { max-width: none; }
+.wrap > section > .overview, .wrap > section > .chart, .wrap > section > .ref-list,
+.wrap > section > figure, .idea-block > figure, .idea-block > .ba { max-width: var(--wide); }
+
+
+/* vertical rhythm: more space above a heading than below; sections far apart */
+.wrap > section { padding-top: 136px; }
+.wrap > section > * + *, .wrap > header > * + *, .idea-block > * + * { margin-top: 24px; }
+.wrap > section > h2 + p { margin-top: 20px; }
+.wrap > section > figure, .wrap > section > .overview, .wrap > section > .chart, .idea-block > figure, .idea-block > .ba,
+.wrap > section > .stepper, .wrap > section > .pq-list, .wrap > section > .cq-list, .wrap > section > .ref-list { margin-top: 48px; }
+.wrap > section > figure + figcaption, .wrap > section > .overview + figcaption, .wrap > section > .chart + figcaption { margin-top: 16px; }
+
+
+/* ---------- header ---------- */
+.bluf { font-size: 1.32rem; line-height: 1.55; color: var(--ink); }
+.wrap > header > h1 + .bluf { margin-top: 28px; }
+.idea-index { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px 28px; }
+.wrap > header > .idea-index { margin-top: 40px; }
+.idea-index a { display: grid; gap: 2px; text-decoration: none; font: 500 16px/1.35 var(--font-ui); color: var(--ink); padding-top: 10px; border-top: 2px solid var(--c); }
+.idea-index a b { font: 700 15px var(--font-ui); color: var(--c-ink); }
+.idea-index a:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.wrap > header > .goals-wrap { margin-top: 40px; }
+.goals-lead { font: 600 16px var(--font-ui); color: var(--muted); }
+.goals { margin: 10px 0 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--ink-2); }
+.goals li::marker { color: var(--muted); }
+
+/* ---------- section menu: quiet, in the left margin, current section marked ---------- */
+.dd-rail { position: fixed; left: 28px; top: 72px; width: 180px; z-index: 5; font-family: var(--font-ui); }
+/* while the menu sits in the margin, wide figures stop short of it */
+@media (min-width: 1280px) { :root { --wide: min(1080px, calc(100vw - 2 * 236px)); } }
+.dd-rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.dd-rail a { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; padding: 5px 0 5px 14px; text-decoration: none;
+  color: var(--muted); font-size: 14.5px; line-height: 1.3; position: relative; transition: color .2s; }
+.dd-rail a::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: var(--line); transition: background .2s; }
+.dd-rail a small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dd-rail a .no { display: none; }
+.dd-rail a:hover { color: var(--ink); }
+.dd-rail a[aria-current="true"] { color: var(--ink); font-weight: 600; }
+.dd-rail a[aria-current="true"]::before { background: var(--ink); }
+.dd-rail a.stopped::after { content: "you stopped here"; grid-column: 1 / -1; font: 400 12.5px var(--font-ui); color: var(--muted); }
+.dd-rail .stopped-note { display: none !important; }
+.dd-keys-btn { margin: 20px 0 0 14px; padding: 0; border: 0; background: none; font: 400 13.5px var(--font-ui); color: var(--muted); cursor: pointer; }
+.dd-keys-btn:hover { color: var(--ink); }
+.dd-keys-btn kbd { margin-left: 4px; }
+@media (max-width: 1279px) {
+  .dd-rail { position: sticky; top: 0; left: auto; width: auto; margin: -72px calc(-1 * var(--gutter)) 40px; padding: 10px var(--gutter) 0;
+    background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .dd-rail ol { display: flex; gap: 22px; width: max-content; }
+  .dd-rail a { display: block; padding: 6px 0 10px; white-space: nowrap; }
+  .dd-rail a::before { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 2px; background: transparent; }
+  .dd-rail a small, .dd-rail a.stopped::after, .dd-keys-btn { display: none; }
+}
+
+/* ---------- ideas: each opens like a keynote slide ---------- */
+.idea-block { display: block; padding-top: 128px; position: relative; }
+.idea-block > h3 { position: relative; font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.14; letter-spacing: -.016em; font-weight: 600; }
+.idea-no { position: absolute; right: calc(100% + 24px); top: .05em; display: grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%;
+  border: 2px solid var(--c); color: var(--c-ink); font: 700 .62em/1 var(--font-ui); }
+.idea-name { position: absolute; right: calc(100% + 24px); top: 2.55em; width: 9em; text-align: right; font: 600 15px/1.3 var(--font-ui); color: var(--c-ink); letter-spacing: 0; }
+@media (max-width: 1100px) {
+  .idea-no { position: static; display: inline-grid; margin-right: .35em; vertical-align: .12em; }
+  .idea-name { display: none; }
+}
+.itag { font-family: var(--font-ui); }
+.itag .n { font-variant-numeric: tabular-nums; }
+
+/* problem / mechanism / effect */
+.why { display: grid; grid-template-columns: 9.5em 1fr; gap: 14px 24px; margin-bottom: 0; align-items: baseline; }
+.why dt { font: 600 15px/1.4 var(--font-ui); color: var(--muted); }
+.why dd { margin: 0; color: var(--ink-2); }
+.big { font-weight: 650; color: var(--ink); }
+.reveal { font: 400 16.5px/1.55 var(--font-ui); color: var(--ink-2); padding-top: 14px; border-top: 1px solid var(--c); }
+.reveal b { color: var(--ink); }
+
+/* before / after */
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.ba-panel svg { max-width: 100%; }
+.ba-panel { padding-top: 14px; border-top: 2px dashed var(--control); display: grid; gap: 12px; align-content: start; min-width: 0; }
+.ba-panel.new { border-top: 2px solid var(--c); }
+.ba-label { font: 600 15px var(--font-ui); color: var(--muted); }
+.ba-panel.new .ba-label { color: var(--c-ink); }
+.ba-panel svg { width: 100%; height: auto; display: block; }
+.ba-panel p { font-size: 16px; color: var(--ink-2); }
+
+/* analogy tables */
+.idea-foot { display: grid; gap: 24px; }
+.map { width: 100%; border-collapse: collapse; font: 400 16px/1.45 var(--font-ui); }
+.map caption { caption-side: top; text-align: left; font: 600 15px var(--font-ui); color: var(--ink); padding-bottom: 8px; }
+.map th { text-align: left; font: 600 13.5px var(--font-ui); color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--control); }
+.map td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.map td:first-child { color: var(--ink-2); width: 45%; }
+.map tr.breaks td { color: var(--muted); border-bottom: 0; padding-top: 12px; }
+
+/* ---------- figures ---------- */
+.overview svg, .chart svg { display: block; width: 100%; height: auto; margin-inline: auto; }
+.overview svg { max-width: 980px; }
+figcaption { font: 400 16px/1.55 var(--font-ui); color: var(--muted); }
+.narrow-only { display: none; }
+
+/* step animations: the figure leads, controls and caption under it in the text column */
+figure.anim { display: grid; gap: 18px; padding-block: 8px; border-radius: 10px; }
+figure.anim:focus-visible { outline-offset: 8px; }
+.anim-stage { display: grid; justify-items: center; }
+.anim-stage svg { width: 100%; height: auto; display: block; }
+.anim-head { order: 2; max-width: var(--text); width: 100%; margin-inline: auto; display: flex; align-items: center; }
+.anim-head .ba-label { display: none; }
+.anim-ctl { display: flex; align-items: center; gap: 8px; }
+.anim-ctl button, .st-btn, .opt, .revisit button, .ref-tools button, dialog.dd-keys button {
+  font: 500 15.5px var(--font-ui); color: var(--ink); background: var(--page); border: 1px solid var(--control); border-radius: 8px;
+  padding: 7px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
+.anim-ctl button:hover:not(:disabled), .st-btn:hover:not(:disabled), .revisit button:hover, .ref-tools button:hover, dialog.dd-keys button:hover { background: var(--tint); border-color: var(--ink); }
+.anim-ctl button:disabled, .st-btn:disabled { opacity: .38; cursor: default; }
+.anim-ctl button[data-a="play"] { min-width: 76px; background: var(--ink); color: var(--page); border-color: var(--ink); }
+.anim-ctl button[data-a="play"]:hover { background: var(--ink-2); border-color: var(--ink-2); }
+.anim-ctl button svg { width: 11px; height: 11px; display: block; }
+.anim-ctl button[data-a="back"], .anim-ctl button[data-a="next"] { padding: 9px 12px; }
+.anim-n { margin-left: 6px; font: 400 14.5px var(--font-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.anim-cap { order: 3; list-style: none; margin: 0 auto; padding: 0; max-width: var(--text); width: 100%; min-height: 3.2em;
+  font: 400 17px/1.55 var(--font-ui); color: var(--ink); }
+figure.anim [data-show], figure.anim [data-dim] { transition: opacity .5s var(--ease); }
+figure.anim .mv { transition: transform .8s var(--ease); }
+figure.anim .off { opacity: 0; }
+figure.anim .dim { opacity: .22; }
+figure.anim rect, figure.anim line, figure.anim path { transition: stroke .3s, fill .3s; }
+figure.anim .hot rect { stroke: var(--c); stroke-width: 2; }
+figure.anim .hot.edge line { stroke: var(--c); stroke-width: 2.5; }
+figure.anim .hot.edge path { fill: var(--c); }
+figure.anim .ghost { display: none; }
+figure.anim.anim-init, figure.anim.anim-init * { transition: none !important; }
+.wrap svg rect.dbl { display: none; }
+
+/* diagram text in idea colours uses the readable shade */
+.wrap svg text[style*="var(--i1)"] { fill: var(--i1-ink); }
+.wrap svg text[style*="var(--i2)"] { fill: var(--i2-ink); }
+.wrap svg text[style*="var(--i3)"] { fill: var(--i3-ink); }
+.wrap svg text[style*="var(--i4)"] { fill: var(--i4-ink); }
+
+/* ---------- story stepper: inside the text column ---------- */
+.stepper { display: grid; gap: 28px; }
+.st-head { display: grid; gap: 16px; }
+.st-dots { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.st-dot { display: flex; align-items: center; gap: 8px; font: 500 15px var(--font-ui); color: var(--muted); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.st-dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c); flex: none; }
+.st-dot[aria-current="step"] { color: var(--ink); font-weight: 600; }
+.st-dot[aria-current="step"]::before { background: var(--c); }
+.st-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-step { display: grid; gap: 14px; min-width: 0; max-width: var(--text); }
+.st-step h3 { font-size: 1.5rem; }
+.st-step > .itag { font: 600 15px var(--font-ui); color: var(--c-ink); }
+.st-step > .itag .n { margin-right: 6px; }
+.st-step p { color: var(--ink-2); }
+.st-step ul { margin: 0; padding-left: 1.1em; color: var(--ink-2); display: grid; gap: 8px; }
+.stepper.all .st-step + .st-step { margin-top: 48px; }
+.flowline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 400 15px var(--font-ui); }
+.flowline span { border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; background: var(--page); }
+.flowline span.hl { border: 2px solid var(--c); }
+.flowline i { font-style: normal; color: var(--muted); }
+.newline { font: 400 16px/1.55 var(--font-ui); color: var(--ink-2); }
+.newline b { color: var(--c-ink); }
+
+/* ---------- guesses and check-yourself ---------- */
+.pq-list, .cq-list { display: grid; gap: 44px; }
+.pq, .cq { display: grid; gap: 14px; }
+.pq-q { font: 600 19px/1.5 var(--font-read); color: var(--ink); }
+.opts { display: grid; gap: 8px; }
+.opt { display: block; position: relative; text-align: left; width: 100%; padding: 12px 16px 12px 46px; border-color: var(--line); font-weight: 400; font-size: 17px; }
+.opt::before { content: ""; position: absolute; left: 16px; top: 50%; margin-top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--control); box-sizing: border-box; }
+.opt:hover:not(:disabled) { border-color: var(--control); background: var(--tint); }
+.opt[aria-pressed="true"] { border-color: var(--ink); }
+.opt[aria-pressed="true"]::before { border: 5px solid var(--ink); }
+.opt:disabled { cursor: default; }
+.opt.right { background: var(--ok-tint); border-color: var(--ok); color: var(--ink); }
+.opt.right::before { border: 5px solid var(--ok); }
+.opt.wrong { background: var(--no-tint); text-decoration: line-through; text-decoration-color: var(--muted); }
+.opt.wrong::before { border-style: dashed; border-color: var(--muted); }
+.opt[disabled]:not(.right):not(.wrong) { color: var(--muted); }
+.pq-note { font: 400 15px var(--font-ui); color: var(--muted); }
+.cq-fb { font: 400 16.5px/1.55 var(--font-ui); color: var(--ink-2); padding-top: 12px; border-top: 1px solid var(--c); }
+.cq-fb .why-not { margin: 8px 0 0; }
+.cq-fb a { color: var(--c-ink); font-weight: 600; }
+.cq .missed { font: 600 13px var(--font-ui); color: var(--muted); margin-right: 8px; }
+.score { font: 500 17px var(--font-ui); color: var(--ink); }
+.selfx { display: grid; gap: 12px; }
+.selfx .pq-q { display: block; }
+.selfx textarea { width: 100%; min-height: 110px; resize: vertical; font: 400 17px/1.5 var(--font-read); color: var(--ink); background: var(--page);
+  border: 1px solid var(--control); border-radius: 8px; padding: 12px 14px; }
+.selfx details summary { list-style: none; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font: 500 16px var(--font-ui); color: var(--ink); }
+.selfx details summary::-webkit-details-marker { display: none; }
+.selfx details summary::before { content: ""; width: 12px; height: 12px; flex: none;
+  background: linear-gradient(currentColor, currentColor) center / 12px 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 12px no-repeat; }
+.selfx details[open] summary::before { background-size: 12px 1.5px, 1.5px 0; }
+.selfx details.locked summary { color: var(--muted); }
+.selfx details p { margin-top: 10px; font-size: 17px; color: var(--ink-2); }
+.revisit { max-width: var(--text); margin: 40px auto 0; padding: 18px 22px; border: 1px solid var(--control); border-radius: 10px; font: 400 17px/1.55 var(--font-ui); }
+.revisit .revisit-ctl { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.revisit [data-go] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+
+/* ---------- term strip and recap ---------- */
+#picture dl.why { grid-template-columns: 11em 1fr; gap: 10px 24px; }
+#picture dl.why dt { color: var(--ink); }
+#picture dl.why dd { font: 400 17px/1.5 var(--font-ui); }
+.recap-lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.recap-lines li { display: grid; grid-template-columns: 13em 1fr; gap: 24px; padding: 14px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+.recap-lines li:last-child { border-bottom: 1px solid var(--line); }
+.recap-lines .itag { font: 600 16px var(--font-ui); color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
+.recap-lines .itag .n { color: var(--c-ink); }
+
+/* ---------- reference ---------- */
+.ref-tools { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ref-list { display: grid; }
+details.ref { border-top: 1px solid var(--line); }
+details.ref:last-child { border-bottom: 1px solid var(--line); }
+details.ref > summary { list-style: none; display: grid; grid-template-columns: 12em minmax(0, 1fr) 20px; gap: 20px; align-items: baseline;
+  padding: 18px 4px; cursor: pointer; font: 400 17.5px/1.4 var(--font-ui); color: var(--ink); }
+details.ref > summary::-webkit-details-marker { display: none; }
+details.ref > summary::after { content: ""; width: 14px; height: 14px; align-self: center; justify-self: end;
+  background: linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 14px no-repeat;
+  transition: background-size .25s var(--ease); }
+details.ref[open] > summary::after { background-size: 14px 1.5px, 1.5px 0; }
+details.ref > summary:hover { background: var(--tint); }
+details.ref > summary .itag { font: 600 14.5px var(--font-ui); color: var(--c-ink); display: flex; gap: 8px; }
+details.ref.i0 > summary .itag { color: var(--muted); }
+details.ref.i0 > summary .itag .n { display: none; }
+details.ref > summary > span:not(.itag) { font-weight: 500; }
+details.ref > :not(summary) { padding: 8px 4px 40px; font-size: 17px; }
+.ref-body > * + *, details.ref > section > * + * { margin-top: 18px; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; }
+.ref-body { min-width: 0; overflow-x: auto; }
+.ref-body code { overflow-wrap: anywhere; }
+.wrap table:not(.map) { width: 100%; border-collapse: collapse; font: 400 15.5px/1.45 var(--font-ui); }
+.wrap table:not(.map) th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); padding: 8px 14px 8px 0; border-bottom: 1px solid var(--control); vertical-align: bottom; }
+.wrap table:not(.map) td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num { font-family: var(--font-mono); font-size: .92em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.bad { color: var(--muted); } td.good { color: var(--ok); }
+.k { color: var(--i1-ink); } .s { color: var(--i2-ink); } .c { color: var(--muted); }
+
+/* reference components for design-doc content: tiers, boxes, panels, flows, phases */
+.arch, .pipe, .timeline, .path { display: grid; gap: 12px; }
+.tier { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; }
+.tier-label { font: 600 14px var(--font-ui); color: var(--muted); padding-top: 10px; }
+.boxes, .row { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.row { justify-content: center; }
+.box, .chip { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--tint); min-width: 0; font: 400 15px/1.4 var(--font-ui); }
+.chip { flex: 0 1 auto; text-align: center; }
+.box b, .chip b { display: block; font-weight: 600; }
+.box span, .chip small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.box.port, .chip.core { border-color: var(--i1); }
+.box.pg, .chip.out { border-color: var(--pg); }
+.box.mq, .chip.exec { border-style: dashed; }
+.arrow, .down { text-align: center; color: var(--muted); font: 400 14px var(--font-ui); }
+.tag-new { font: 600 12px var(--font-ui); color: var(--i1-ink); border: 1px solid var(--i1); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+.compare, .strategies, .io { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.panel { display: grid; gap: 10px; align-content: start; min-width: 0; padding-top: 14px; border-top: 2px solid var(--line); font: 400 16px/1.5 var(--font-ui); }
+.panel h3 { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; }
+.panel ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.pill { font: 500 12.5px var(--font-mono); border-radius: 4px; padding: 1px 7px; background: var(--tint); color: var(--ink-2); }
+.ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.idea { display: grid; gap: 8px; align-content: start; font: 400 16px/1.5 var(--font-ui); }
+.idea p { color: var(--ink-2); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { font: 500 15px var(--font-ui); border: 1px solid var(--control); background: var(--page); color: var(--ink); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.flow { display: grid; }
+.step { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; }
+.rail { display: flex; flex-direction: column; align-items: center; }
+.dot { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 600 13px var(--font-ui); flex: none; background: var(--page); }
+.dot.pg { border-color: var(--pg); color: var(--pg); }
+.rail::after { content: ""; flex: 1; width: 1.5px; background: var(--line); margin-block: 4px; }
+.step:last-child .rail::after { display: none; }
+.step-body { padding-bottom: 24px; display: grid; gap: 8px; min-width: 0; font: 400 16px/1.55 var(--font-ui); }
+.step-body h4 { font: 600 17px var(--font-ui); }
+.where { font: 400 13.5px var(--font-mono); color: var(--muted); }
+.tx { border: 1.5px dashed var(--pg); border-radius: 10px; padding: 16px 16px 0; margin-bottom: 24px; }
+.tx-label { font: 600 14px var(--font-ui); color: var(--pg); margin-bottom: 12px; }
+.io > div { display: grid; gap: 6px; min-width: 0; }
+.io-label { font: 600 14px var(--font-ui); color: var(--muted); }
+.note { font: 400 15.5px/1.55 var(--font-ui); color: var(--muted); }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.kind { font: 400 13.5px var(--font-mono); border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; }
+.kind.new { border-color: var(--i1); color: var(--i1-ink); border-style: dashed; }
+.timeline svg, .path svg { display: block; width: 100%; height: auto; }
+.phases, .layers4 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.layers4 { grid-template-columns: repeat(4, 1fr); }
+.phase { display: grid; gap: 6px; align-content: start; font: 400 15px/1.45 var(--font-ui); padding-top: 12px; border-top: 2px solid var(--line); }
+.phase .n { font: 600 13px var(--font-ui); color: var(--muted); }
+.phase p { color: var(--muted); }
+.share { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.share i { display: block; height: 100%; background: var(--ink); }
+.status { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.stat { display: grid; gap: 4px; }
+.stat b { font: 600 1.6rem var(--font-read); font-variant-numeric: tabular-nums; }
+.stat span { font: 400 14.5px var(--font-ui); color: var(--muted); }
+
+/* ---------- keyboard: skip link, dialog ---------- */
+.dd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dd-skip { position: absolute; left: 16px; top: -60px; z-index: 50; padding: 10px 14px; background: var(--ink); color: var(--page); font: 600 15px var(--font-ui); text-decoration: none; border-radius: 8px; }
+.dd-skip:focus { top: 12px; }
+header[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus { outline: none; }
+h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible { outline: 2px solid var(--line); outline-offset: 8px; }
+kbd { font: 500 .8em var(--font-mono); padding: 1px 6px; border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 4px; background: var(--page); color: var(--ink); }
+dialog.dd-keys { max-width: 560px; width: calc(100% - 32px); padding: 28px 32px 24px; border: 1px solid var(--control); border-radius: 14px; background: var(--page); color: var(--ink);
+  box-shadow: 0 24px 60px -12px rgb(0 0 0 / .25); font-family: var(--font-ui); }
+dialog.dd-keys::backdrop { background: rgb(20 22 25 / .35); }
+dialog.dd-keys h2 { font-size: 1.35rem; margin-bottom: 14px; }
+dialog.dd-keys table { width: 100%; border-collapse: collapse; font-size: 16px; }
+dialog.dd-keys td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+dialog.dd-keys td:first-child { width: 150px; white-space: nowrap; }
+dialog.dd-keys p { font-size: 15px; color: var(--muted); margin: 14px 0 16px; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 900px) {
+  .compare, .strategies, .io, .ideas { grid-template-columns: minmax(0, 1fr); }
+  .phases { grid-template-columns: 1fr 1fr; } .layers4, .status { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 680px) {
+  :root { --gutter: 18px; }
+  body { font-size: 18px; }
+  .wrap > section { padding-top: 96px; }
+  .idea-block { padding-top: 88px; }
+  .why, #picture dl.why, .recap-lines li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .why dd + dt { margin-top: 10px; }
+  .ba { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .tier { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  details.ref > summary { grid-template-columns: minmax(0, 1fr) 20px; gap: 6px 12px; }
+  details.ref > summary .itag, details.ref > summary > span:not(.itag) { grid-column: 1; }
+  details.ref > summary::after { grid-column: 2; grid-row: 1 / span 2; }
+  .wide-only { display: none; }
+  .narrow-only { display: block; }
+  .anim-stage { display: block; overflow-x: auto; justify-items: start; }
+  .anim-stage svg { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+
+</style>
+</head>
+<body>
+<a class="dd-skip" href="#content">Skip to content</a>
+<div class="wrap">
+<nav class="dd-rail" aria-label="Sections"><ol><li><a href="#guess"><span class="lbl">Three guesses</span><small>1 min</small></a></li><li><a href="#picture"><span class="lbl">The whole picture</span><small>1 min</small></a></li><li><a href="#ideas"><span class="lbl">Four ideas</span><small>5 min</small></a></li><li><a href="#story"><span class="lbl">One morning</span><small>2 min</small></a></li><li><a href="#check"><span class="lbl">Check yourself</span><small>2 min</small></a></li><li><a href="#recap"><span class="lbl">Recap</span></a></li><li><a href="#reference"><span class="lbl">Reference</span><small>as needed</small></a></li></ol><p class="stopped-note" hidden>The menu marks where you stopped last time.</p></nav>
+
+<header id="content" tabindex="-1">
+  <h1>Row versions, VACUUM and the WAL in PostgreSQL</h1>
+  <p class="bluf">In PostgreSQL an <code>UPDATE</code> never overwrites a row: it writes a new row version and leaves the old one for VACUUM, which may remove it only once no open snapshot can still see it. VACUUM must also freeze old row versions before the 32-bit transaction ID counter wraps around. Every change is logged in the WAL before <code>COMMIT</code> returns; checkpoints write the changed pages to the data files later.</p>
+  <ol class="idea-index" aria-label="The ideas of this page"><li class="i1"><a href="#idea1"><b>1</b><span>Row versions</span></a></li><li class="i2"><a href="#idea2"><b>2</b><span>VACUUM and the oldest snapshot</span></a></li><li class="i3"><a href="#idea3"><b>3</b><span>Freezing</span></a></li><li class="i4"><a href="#idea4"><b>4</b><span>WAL and checkpoints</span></a></li></ol>
+  <div class="goals-wrap">
+    <p class="goals-lead">After about ten minutes you can:</p>
+    <ul class="goals">
+      <li>explain why a busy table keeps growing although autovacuum runs, and find the session that holds it back,</li>
+      <li>say why one transaction left open for hours is dangerous, for table size and for transaction ID wraparound,</li>
+      <li>say what a checkpoint writes and why more frequent checkpoints produce more WAL,</li>
+      <li>read <code>n_dead_tup</code>, <code>backend_xmin</code>, <code>age(relfrozenxid)</code> and <code>pg_stat_checkpointer</code>, and the settings behind them.</li>
+    </ul>
+  </div>
+</header>
+
+<section id="guess" data-time="1 min">
+  <h2>Three guesses</h2>
+  <p>Pick an answer before reading on, even if you have no idea. Each answer is revealed in the idea it belongs to.</p>
+  <div class="pq-list">
+    <div class="pq" data-pq="q1">
+      <div class="pq-q">1. You run <code>UPDATE orders SET status = 'paid' WHERE id = 42</code> and commit. What happens to the old row on disk?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">It is overwritten in place by the new values</button>
+        <button class="opt" data-v="b">It stays in the table until VACUUM removes it</button>
+        <button class="opt" data-v="c">It moves to a separate undo log for rollbacks</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q2">
+      <div class="pq-q">2. An export job has kept a <code>REPEATABLE READ</code> transaction open for six hours. Meanwhile <code>orders</code> gets thousands of updates. What does the export job do to VACUUM on <code>orders</code>?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">Nothing, it holds no lock on that table</button>
+        <button class="opt" data-v="b">Keeps it from removing rows deleted since</button>
+        <button class="opt" data-v="c">Blocks VACUUM from starting until it ends</button>
+      </div>
+    </div>
+    <div class="pq" data-pq="q3">
+      <div class="pq-q">3. <code>COMMIT</code> has just returned success. Where on disk is your change at that moment?</div>
+      <div class="opts">
+        <button class="opt" data-v="a">In the table's data file, written at commit</button>
+        <button class="opt" data-v="b">In the WAL; the data file is written later</button>
+        <button class="opt" data-v="c">Nowhere yet; it is only in server memory</button>
+      </div>
+    </div>
+  </div>
+  <p class="pq-note">Your guesses stay in this browser tab only.</p>
+</section>
+
+<section id="picture" data-rail="The whole picture" data-time="1 min">
+  <h2>Parts of a PostgreSQL server</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 640 300" role="img" aria-label="The parts of a PostgreSQL server this page is about. An app session writes row versions into a table page in shared buffers (idea 1); an export job reads with an old snapshot and autovacuum removes dead row versions (idea 2) and freezes old ones (idea 3); every change is logged in the WAL, checkpoints write dirty pages to the data files, and standbys and the archive receive the WAL (idea 4)."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="16" y="24" width="170" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="28" y="43" style="font-weight:600">App session</text>
+<text x="28" y="59" style="font-size:11px;fill:var(--muted)">UPDATE order 42</text>
+<rect x="16" y="86" width="170" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="28" y="105" style="font-weight:600">Export job</text>
+<text x="28" y="121" style="font-size:11px;fill:var(--muted)">one long snapshot</text>
+<rect x="16" y="148" width="170" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="28" y="167" style="font-weight:600">autovacuum</text>
+<text x="28" y="183" style="font-size:11px;fill:var(--muted)">removes, freezes</text>
+<text x="170" y="62" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="170" y="124" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="152" y="186" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="170" y="186" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<rect x="240" y="16" width="190" height="178" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="252" y="35" style="font-weight:600">Shared buffers (memory)</text>
+<rect x="250" y="46" width="170" height="136" rx="0" fill="var(--bg)" stroke="var(--line)"/>
+<text x="260" y="64" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 0</text>
+<text x="260" y="86" style="font-size:10.5px;fill:var(--muted)">ctid</text>
+<text x="302" y="86" style="font-size:10.5px;fill:var(--muted)">xmin</text>
+<text x="342" y="86" style="font-size:10.5px;fill:var(--muted)">xmax</text>
+<text x="378" y="86" style="font-size:10.5px;fill:var(--muted)">status</text>
+<text x="260" y="108" style="font:11px var(--font-mono);fill:var(--muted)">(0,1)</text>
+<text x="302" y="108" style="font:11px var(--font-mono);fill:var(--muted)">100</text>
+<text x="342" y="108" style="font:11px var(--font-mono);fill:var(--muted)">101</text>
+<text x="378" y="108" style="font:11px var(--font-mono);fill:var(--muted)">new</text>
+<text x="260" y="128" style="font:11px var(--font-mono)">(0,2)</text>
+<text x="302" y="128" style="font:11px var(--font-mono)">101</text>
+<text x="342" y="128" style="font:11px var(--font-mono)">0</text>
+<text x="378" y="128" style="font:11px var(--font-mono)">paid</text>
+<text x="260" y="150" style="font-size:10.5px;fill:var(--muted)">old version</text>
+<text x="260" y="166" style="font-size:10.5px;fill:var(--muted)">stays until VACUUM</text>
+<text x="404" y="166" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<g class="edge"><line x1="186" y1="46" x2="233.0" y2="46.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M240,46 L233.0,50.0 L233.0,42.0 z" fill="var(--muted)"/></g>
+<text x="213" y="38" text-anchor="middle" style="font-size:11px;fill:var(--muted)">writes</text>
+<g class="edge"><line x1="186" y1="108" x2="243.0" y2="108.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M250,108 L243.0,112.0 L243.0,104.0 z" fill="var(--muted)"/></g>
+<text x="216" y="100" text-anchor="middle" style="font-size:11px;fill:var(--muted)">reads</text>
+<g class="edge"><line x1="186" y1="170" x2="243.0" y2="170.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M250,170 L243.0,174.0 L243.0,166.0 z" fill="var(--muted)"/></g>
+<text x="214" y="162" text-anchor="middle" style="font-size:11px;fill:var(--muted)">vacuums</text>
+<rect x="480" y="24" width="144" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="492" y="43" style="font-weight:600">WAL</text>
+<text x="492" y="59" style="font-size:11px;fill:var(--muted)">pg_wal, on disk</text>
+<text x="606" y="47" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<g class="edge"><line x1="430" y1="46" x2="473.0" y2="46.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M480,46 L473.0,50.0 L473.0,42.0 z" fill="var(--muted)"/></g>
+<text x="455" y="38" text-anchor="middle" style="font-size:11px;fill:var(--muted)">logs</text>
+<rect x="480" y="246" width="144" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="492" y="265" style="font-weight:600">Standby, archive</text>
+<text x="492" y="281" style="font-size:11px;fill:var(--muted)">receive the WAL</text>
+<g class="edge"><line x1="552" y1="68" x2="552.0" y2="239.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M552,246 L548.0,239.0 L556.0,239.0 z" fill="var(--muted)"/></g>
+<text x="560" y="160" style="font-size:11px;fill:var(--muted)">ships</text>
+<rect x="240" y="246" width="190" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="252" y="265" style="font-weight:600">Data files</text>
+<text x="252" y="281" style="font-size:11px;fill:var(--muted)">table and index pages</text>
+<g class="edge"><line x1="335" y1="194" x2="335.0" y2="239.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M335,246 L331.0,239.0 L339.0,239.0 z" fill="var(--muted)"/></g>
+<text x="343" y="216" text-anchor="start" style="font-size:11px;fill:var(--muted)">checkpoint</text>
+<text x="343" y="230" text-anchor="start" style="font-size:11px;fill:var(--muted)">writes</text>
+<text x="412" y="225" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 368" role="img" aria-label="The parts of a PostgreSQL server this page is about, top to bottom, with the ideas that concern each part."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="4" y="4" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="23" style="font-size:13px;font-weight:600">App session</text>
+<text x="62" y="40" style="font-size:12px;fill:var(--muted)">UPDATE writes a new row version</text>
+<text x="20" y="31" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="4" y="56" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="75" style="font-size:13px;font-weight:600">Export job</text>
+<text x="62" y="92" style="font-size:12px;fill:var(--muted)">reads with one long snapshot</text>
+<text x="20" y="83" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<rect x="4" y="108" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="127" style="font-size:13px;font-weight:600">Shared buffers</text>
+<text x="62" y="144" style="font-size:12px;fill:var(--muted)">table pages with row versions</text>
+<text x="20" y="135" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="4" y="160" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="179" style="font-size:13px;font-weight:600">autovacuum</text>
+<text x="62" y="196" style="font-size:12px;fill:var(--muted)">removes dead versions, freezes old</text>
+<text x="20" y="187" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="42" y="187" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<rect x="4" y="212" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="231" style="font-size:13px;font-weight:600">WAL in pg_wal</text>
+<text x="62" y="248" style="font-size:12px;fill:var(--muted)">logged before COMMIT returns</text>
+<text x="20" y="239" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="4" y="264" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="283" style="font-size:13px;font-weight:600">Data files</text>
+<text x="62" y="300" style="font-size:12px;fill:var(--muted)">written at each checkpoint</text>
+<text x="20" y="291" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="4" y="316" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="335" style="font-size:13px;font-weight:600">Standby, archive</text>
+<text x="62" y="352" style="font-size:12px;fill:var(--muted)">receive the same WAL</text>
+<text x="20" y="343" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+</g></svg></div>
+  </figure>
+  <figcaption>Each number is one idea and keeps its colour on this whole page. The running example is a table <code>orders</code>, one order with id 42, an app that marks it paid, and an export job that reads for hours. Transaction IDs on this page (100, 101, ...) are toy values.</figcaption>
+  <dl class="why">
+    <dt>Row version</dt><dd>one state of a row; every <code>UPDATE</code> writes a new one. The docs and the statistics views also call it a tuple, as in <code>n_dead_tup</code>.</dd>
+    <dt>Transaction ID (XID)</dt><dd>a 32-bit number a transaction gets when it first writes. <code>xmin</code> and <code>xmax</code> of a row version hold the XIDs that inserted and deleted it.</dd>
+    <dt>Snapshot</dt><dd>the set of transactions that had committed when a statement (or, in <code>REPEATABLE READ</code>, a transaction) started; it decides which row versions you see.</dd>
+    <dt>VACUUM, autovacuum</dt><dd>VACUUM removes dead row versions and freezes old ones; autovacuum runs it on its own when a table has changed enough.</dd>
+    <dt>WAL</dt><dd>the write-ahead log in <code>pg_wal</code>: every change is logged here before the data files may change.</dd>
+    <dt>Checkpoint</dt><dd>a point by which all dirty pages from shared buffers have been written to the data files.</dd>
+  </dl>
+</section>
+
+<section id="ideas" data-time="5 min">
+  <h2>Four ideas</h2>
+  <p>Each idea follows from the one before: row versions create work for VACUUM, VACUUM has a second job with transaction IDs, and the WAL makes all of it survive a crash.</p>
+
+  <article class="idea-block i1" id="idea1">
+    <h3><span class="idea-no" aria-hidden="true">1</span>Row versions</h3>
+    <figure class="anim" aria-label="Small example: an UPDATE of order 42 writes a second row version and marks the first one with its transaction ID">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 140" role="img" aria-label="Small example: an UPDATE of order 42 writes a second row version and marks the first one with its transaction ID"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="10" y="16" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 0</text>
+<text x="22" y="36" style="font:600 11px var(--font-ui);fill:var(--muted)">ctid</text>
+<text x="84" y="36" style="font:600 11px var(--font-ui);fill:var(--muted)">xmin</text>
+<text x="140" y="36" style="font:600 11px var(--font-ui);fill:var(--muted)">xmax</text>
+<text x="196" y="36" style="font:600 11px var(--font-ui);fill:var(--muted)">status</text>
+<g data-hot="2-3" data-dim="4"><rect x="10" y="44" width="240" height="28" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="22" y="62" style="font:11px var(--font-mono)">(0,1)</text><text x="84" y="62" style="font:11px var(--font-mono)">100</text><text x="196" y="62" style="font:11px var(--font-mono)">new</text></g>
+<text x="140" y="62" style="font:11px var(--font-mono)" data-show="0-2">0</text>
+<text x="140" y="62" style="font:600 11px var(--font-mono);fill:var(--c)" data-show="2" data-dim="4">101</text>
+<g data-show="1" data-hot="1-2"><rect x="10" y="80" width="240" height="28" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="22" y="98" style="font:11px var(--font-mono)">(0,2)</text><text x="84" y="98" style="font:11px var(--font-mono)">101</text><text x="140" y="98" style="font:11px var(--font-mono)">0</text><text x="196" y="98" style="font:11px var(--font-mono)">paid</text></g>
+<g data-show="3-4"><rect x="310" y="44" width="124" height="40" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="320" y="60" style="font-weight:600">Export job</text><text x="320" y="76" style="font-size:11px;fill:var(--muted)">snapshot before 101</text></g>
+<g class="edge" data-show="3-4"><line x1="310" y1="58" x2="257.0" y2="58.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M250,58 L257.0,54.0 L257.0,62.0 z" fill="var(--muted)"/></g>
+<text x="280" y="51" text-anchor="middle" style="font-size:11px;fill:var(--muted)" data-show="3-4">sees</text>
+<g data-show="3"><rect x="310" y="92" width="124" height="40" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="320" y="108" style="font-weight:600">App query</text><text x="320" y="124" style="font-size:11px;fill:var(--muted)">snapshot after 101</text></g>
+<g class="edge" data-show="3"><line x1="310" y1="100" x2="257.0" y2="100.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M250,100 L257.0,96.0 L257.0,104.0 z" fill="var(--muted)"/></g>
+<text x="280" y="93" text-anchor="middle" style="font-size:11px;fill:var(--muted)" data-show="3">sees</text>
+<text x="262" y="62" style="font-size:11.5px;font-weight:600;fill:var(--c)" data-show="4">dead row version</text>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>Transaction 100 inserts order 42. The row version in slot (0,1) carries <code>xmin</code> 100 and <code>xmax</code> 0: nobody has deleted it.</li>
+      <li>Transaction 101 runs <code>UPDATE orders SET status = 'paid' WHERE id = 42</code>. It does not touch (0,1); it writes a new row version (0,2) with <code>xmin</code> 101.</li>
+      <li>It stamps its own XID into the old version: <code>xmax</code> = 101. Both versions now sit on the page.</li>
+      <li>Each snapshot picks its version: a version counts if its <code>xmin</code> had committed when the snapshot was taken and its <code>xmax</code> had not. The export job, started before 101 committed, still sees "new".</li>
+      <li>The export job ends. No snapshot can see (0,1) any more: it is a dead row version and waits for VACUUM.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>If each row existed once, a reader and a writer of the same row would have to wait for each other.</dd>
+      <dt>Mechanism</dt><dd><code>UPDATE</code> and <code>DELETE</code> set the old version's <code>xmax</code> to their XID; <code>UPDATE</code> also writes a new version. Readers use snapshots, so reading never blocks writing and writing never blocks reading. Rejected: read locks, which MVCC avoids to cut lock contention.</dd>
+      <dt>Cost</dt><dd><span class="big">1 dead row version</span> per updated or deleted row, each with a 23-byte header for <code>xmin</code>, <code>xmax</code> and the link to its newer version.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q1" data-ok="b">Answer: it stays in the table until VACUUM removes it. A common belief is that <code>UPDATE</code> changes the row in place; it writes a new row version and marks the old one with its XID in <code>xmax</code>.</div>
+  </article>
+
+  <article class="idea-block i2" id="idea2">
+    <h3><span class="idea-no" aria-hidden="true">2</span>VACUUM and the oldest snapshot</h3>
+    <figure class="anim" aria-label="Small example: an open export transaction keeps VACUUM from removing dead row versions of order 42 until it ends">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 210" role="img" aria-label="Small example: an open export transaction keeps VACUUM from removing dead row versions of order 42 until it ends"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="10" y="8" width="200" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="26" style="font-weight:600">Export job, REPEATABLE READ</text>
+<text x="20" y="43" style="font:11px var(--font-mono)" data-show="0-3">backend_xmin 100, open</text>
+<text x="20" y="43" style="font-size:11px;fill:var(--c);font-weight:600" data-show="3">committed, snapshot gone</text>
+<g data-show="1" data-hot="1-2"><rect x="230" y="8" width="200" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="240" y="26" style="font-weight:600">autovacuum</text><text x="240" y="43" style="font:11px var(--font-mono)">VACUUM orders</text></g>
+<rect x="10" y="62" width="200" height="140" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="80" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 0</text>
+<g data-show="0-4" data-hot="1-2"><rect x="18" y="88" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="103" style="font-size:11px;fill:var(--muted)">order 42, xmax 101</text><text x="194" y="103" text-anchor="end" style="font-size:11px;fill:var(--muted)">dead</text></g>
+<g data-show="4"><rect x="18" y="88" width="184" height="22" rx="4" fill="none" stroke="var(--control)" stroke-dasharray="3 3"/><text x="26" y="103" style="font-size:11px;fill:var(--muted)">free space</text></g>
+<g data-show="0-4" data-hot="1-2"><rect x="18" y="116" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="131" style="font-size:11px;fill:var(--muted)">order 42, xmax 102</text><text x="194" y="131" text-anchor="end" style="font-size:11px;fill:var(--muted)">dead</text></g>
+<g data-show="4"><rect x="18" y="116" width="184" height="22" rx="4" fill="none" stroke="var(--control)" stroke-dasharray="3 3"/><text x="26" y="131" style="font-size:11px;fill:var(--muted)">free space</text></g>
+<g data-show="0-2"><rect x="18" y="144" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="159" style="font-size:11px">order 42</text><text x="194" y="159" text-anchor="end" style="font-size:11px">live</text></g>
+<g data-show="2-4"><rect x="18" y="144" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="159" style="font-size:11px;fill:var(--muted)">order 42, xmax 103</text><text x="194" y="159" text-anchor="end" style="font-size:11px;fill:var(--muted)">dead</text></g>
+<g data-show="4"><rect x="18" y="144" width="184" height="22" rx="4" fill="none" stroke="var(--control)" stroke-dasharray="3 3"/><text x="26" y="159" style="font-size:11px;fill:var(--muted)">free space</text></g>
+<rect x="18" y="172" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="26" y="187" style="font-size:11px">order 7</text><text x="194" y="187" text-anchor="end" style="font-size:11px">live</text>
+<g data-show="2"><rect x="230" y="62" width="200" height="140" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="240" y="80" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 1 (new)</text></g>
+<g data-show="2-4" data-hot="2-3"><rect x="238" y="88" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="246" y="103" style="font-size:11px;fill:var(--muted)">order 42, xmax 104</text><text x="414" y="103" text-anchor="end" style="font-size:11px;fill:var(--muted)">dead</text></g>
+<g data-show="4"><rect x="238" y="88" width="184" height="22" rx="4" fill="none" stroke="var(--control)" stroke-dasharray="3 3"/><text x="246" y="103" style="font-size:11px;fill:var(--muted)">free space</text></g>
+<g data-show="2" data-hot="2-3"><rect x="238" y="116" width="184" height="22" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="246" y="131" style="font-size:11px">order 42</text><text x="414" y="131" text-anchor="end" style="font-size:11px">live</text></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>An export job runs in a <code>REPEATABLE READ</code> transaction and keeps one snapshot until it ends; <code>pg_stat_activity</code> shows its <code>backend_xmin</code> as 100. Order 42 has been updated twice since, so page 0 holds two dead row versions.</li>
+      <li>autovacuum visits <code>orders</code>. Both dead versions were deleted after the export snapshot was taken, so the export job might still need them: VACUUM keeps them.</li>
+      <li>Two more updates of order 42 follow. Page 0 has no room for their new versions, so they go to a new page 1. The table grows, still with one live order 42.</li>
+      <li>The export job commits and its snapshot is gone. The oldest open snapshot is now newer than every delete on these pages.</li>
+      <li>The next VACUUM removes all four dead versions and marks the space free for new row versions. The file keeps both pages: plain VACUUM does not give the space back to the operating system.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>Dead row versions take space until VACUUM removes them, and VACUUM may not remove one that an open snapshot might still see.</dd>
+      <dt>Mechanism</dt><dd>autovacuum removes dead versions and marks the space for reuse; the file does not shrink. A snapshot held open for hours (<code>backend_xmin</code> in <code>pg_stat_activity</code>) keeps everything deleted after it. Rejected: <code>VACUUM FULL</code>, which rewrites the table under an <code>ACCESS EXCLUSIVE</code> lock.</dd>
+      <dt>Number</dt><dd>autovacuum starts when dead row versions exceed 50 + 20 % of the rows: <span class="big">about 200,050</span> for 1,000,000 rows.</dd>
+    </dl>
+    <div class="reveal" data-reveal="q2" data-ok="b">Answer: it keeps VACUUM from removing row versions deleted after its snapshot was taken. It needs no lock for that: VACUUM runs and finds those versions not yet removable. The docs say the same of any open transaction, even an idle one.</div>
+  </article>
+
+  <article class="idea-block i3" id="idea3">
+    <h3><span class="idea-no" aria-hidden="true">3</span>Freezing</h3>
+    <figure class="anim" aria-label="Small example: the age of the oldest unfrozen transaction ID in orders, drawn to scale up to wraparound, with the thresholds that act on it">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 136" role="img" aria-label="Small example: the age of the oldest unfrozen transaction ID in orders, drawn to scale up to wraparound, with the thresholds that act on it"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<text x="20" y="20" style="font:600 11px var(--font-ui);fill:var(--muted)">Dot: age(relfrozenxid) of orders, in transactions, to scale</text>
+<line x1="20" y1="86" x2="420" y2="86" stroke="var(--control)" stroke-width="2"/>
+<text x="20" y="128" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0</text>
+<text x="420" y="128" text-anchor="end" style="font-size:11px;fill:var(--muted)">2³¹ ≈ 2.1 billion: wraparound</text>
+<g data-show="0"><rect x="56.55" y="78" width="1.5" height="16" rx="0" fill="var(--ink)" stroke="none"/><text x="52.3" y="72" text-anchor="start" style="font-size:11px;fill:var(--ink)">200 M: forced autovacuum</text></g>
+<g data-show="2"><rect x="28.55" y="78" width="1.5" height="16" rx="0" fill="var(--ink)" stroke="none"/><text x="26" y="110" text-anchor="start" style="font-size:11px;fill:var(--ink)">50 M: freeze cutoff</text></g>
+<g data-show="3"><rect x="317.25" y="78" width="1.5" height="16" rx="0" fill="var(--ink)" stroke="none"/><text x="323.0" y="72" text-anchor="end" style="font-size:11px;fill:var(--ink)">1.6 billion: failsafe</text></g>
+<g data-show="4"><rect x="400.65" y="78" width="1.5" height="16" rx="0" fill="var(--ink)" stroke="none"/><text x="406.4" y="110" text-anchor="end" style="font-size:11px;fill:var(--c);font-weight:600">100 M left: warnings</text></g>
+<g data-show="5"><rect x="418.65" y="78" width="1.5" height="16" rx="0" fill="var(--ink)" stroke="none"/><text x="424" y="56" text-anchor="end" style="font-size:11px;fill:var(--c);font-weight:600">3 M left: no new XIDs</text></g>
+<g class="mv" data-move="0:22.4,0 1:37.3,0 2:10.4,0 3:307.3,0 4:381.8,0 5:399.5,0"><circle cx="20" cy="86" r="6" fill="var(--c)" stroke="var(--surface)" stroke-width="2"/></g>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>Every transaction that writes takes the next 32-bit XID. The dot is the age of the oldest unfrozen XID in <code>orders</code>: 120 million transactions.</li>
+      <li>At <code>autovacuum_freeze_max_age</code>, 200 million, autovacuum vacuums the table even if autovacuum is turned off. Lock requests do not cancel this "to prevent wraparound" run.</li>
+      <li>VACUUM freezes every row version older than <code>vacuum_freeze_min_age</code>, 50 million: a flag bit makes them older than every normal XID. The age drops to just above 50 million.</li>
+      <li>Other path: a transaction stays open for weeks, or a replication slot holds an old <code>xmin</code>. VACUUM freezes only row versions that every snapshot is certain to see, so the age keeps rising. At 1.6 billion the failsafe drops the cost delay and skips index vacuuming.</li>
+      <li>100 million XIDs before wraparound, the server starts warning: <code>database "mydb" must be vacuumed within ... transactions</code>.</li>
+      <li>3 million before wraparound, the database assigns no new XIDs: only read-only transactions start, until the old transaction or slot is gone and a database-wide VACUUM has run.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>XIDs are 32 bits and compared on a circle: each has about 2 billion older and 2 billion newer ones. Older row versions would seem to come from the future and vanish from every query.</dd>
+      <dt>Mechanism</dt><dd>VACUUM freezes old row versions so they count as older than every XID; <code>pg_class.relfrozenxid</code> tracks each table's oldest unfrozen XID. Before 9.4 freezing overwrote <code>xmin</code>; now a flag bit keeps it.</dd>
+      <dt>Number</dt><dd>Forced autovacuum at <span class="big">200 million</span>; writes stop 3 million XIDs before wraparound.</dd>
+    </dl>
+  </article>
+
+  <article class="idea-block i4" id="idea4">
+    <h3><span class="idea-no" aria-hidden="true">4</span>WAL and checkpoints</h3>
+    <figure class="anim" aria-label="Small example: an UPDATE is logged in the WAL, COMMIT flushes the WAL, a checkpoint later writes the data page, and standbys replay the same WAL">
+    <div class="anim-head">
+      <div class="anim-ctl"><button type="button" data-a="back" aria-label="Previous step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M7 1 L3 5 L7 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1 L7 5 L3 9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><span class="anim-n"></span></div></div>
+    <div class="anim-stage"><svg viewBox="0 0 440 296" role="img" aria-label="Small example: an UPDATE is logged in the WAL, COMMIT flushes the WAL, a checkpoint later writes the data page, and standbys replay the same WAL"><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="10" y="10" width="200" height="70" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="30" style="font-weight:600">Shared buffers (memory)</text>
+<text x="20" y="50" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 0</text>
+<text x="20" y="68" style="font-size:11.5px;font-weight:600;fill:var(--c)" data-show="0-2">dirty: order 42 paid</text>
+<text x="20" y="68" style="font-size:11.5px;font-weight:600;fill:var(--c)" data-show="2-3">rebuilt by WAL replay</text>
+<text x="20" y="68" style="font-size:11.5px" data-show="3-4">clean, on disk</text>
+<text x="20" y="68" style="font-size:11.5px;font-weight:600;fill:var(--c)" data-show="4">dirty again: order 7</text>
+<rect x="300" y="10" width="130" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="310" y="28" style="font-weight:600">App session</text>
+<text x="310" y="45" style="font:11px var(--font-mono)" data-show="0-1">UPDATE order 42</text>
+<text x="310" y="45" style="font:600 11px var(--font-mono);fill:var(--c)" data-show="1-4">COMMIT: success</text>
+<text x="310" y="45" style="font:11px var(--font-mono)" data-show="4">UPDATE order 7</text>
+<g class="edge"><line x1="300" y1="32" x2="217.0" y2="32.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M210,32 L217.0,28.0 L217.0,36.0 z" fill="var(--muted)"/></g>
+<text x="255" y="25" text-anchor="middle" style="font-size:11px;fill:var(--muted)">writes</text>
+<rect x="10" y="120" width="200" height="96" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="20" y="140" style="font-weight:600">WAL in pg_wal (disk)</text>
+<g data-show="0" data-hot="0-1" data-dim="3"><rect x="18" y="150" width="62" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="49.0" y="166" text-anchor="middle" style="font-size:11px">UPDATE 42</text></g>
+<g data-show="1" data-hot="1-2" data-dim="3"><rect x="86" y="150" width="52" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="112.0" y="166" text-anchor="middle" style="font-size:11px">COMMIT</text></g>
+<g data-show="3" data-hot="3-4"><rect x="144" y="150" width="60" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="174.0" y="166" text-anchor="middle" style="font-size:11px">checkpoint</text></g>
+<g data-show="4" data-hot="4-5"><rect x="18" y="182" width="128" height="24" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="82.0" y="198" text-anchor="middle" style="font-size:11px">full page 0, 8 kB</text></g>
+<g class="edge"><line x1="60" y1="80" x2="60.0" y2="113.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M60,120 L56.0,113.0 L64.0,113.0 z" fill="var(--muted)"/></g>
+<text x="68" y="104" text-anchor="start" style="font-size:11px;fill:var(--muted)">logs</text>
+<g class="edge" data-hot="2-3" data-show="2-3"><line x1="160" y1="120" x2="160.0" y2="87.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M160,80 L164.0,87.0 L156.0,87.0 z" fill="var(--muted)"/></g>
+<text x="168" y="104" text-anchor="start" style="font-size:11px;fill:var(--muted)" data-show="2-3">replays</text>
+<rect x="230" y="120" width="200" height="96" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+<text x="240" y="140" style="font-weight:600">Data files (disk)</text>
+<text x="240" y="162" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 0</text>
+<text x="240" y="182" style="font-size:11.5px" data-show="0-3">order 42: new</text>
+<text x="240" y="182" style="font-size:11.5px;font-weight:600;fill:var(--c)" data-show="3">order 42: paid</text>
+<g class="edge" data-hot="3-4" data-show="3"><line x1="210" y1="64" x2="284.3" y2="116.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M290,120 L282.0,119.3 L286.6,112.7 z" fill="var(--muted)"/></g>
+<text x="262" y="92" text-anchor="start" style="font-size:11px;fill:var(--muted)" data-show="3">checkpoint writes</text>
+<g data-show="5" data-hot="5"><rect x="10" y="246" width="200" height="44" rx="6" fill="var(--surface)" stroke="var(--line)"/><text x="20" y="264" style="font-weight:600">Standby, WAL archive</text><text x="20" y="281" style="font-size:11px;fill:var(--muted)">same records, replayed later</text></g>
+<g class="edge" data-hot="5" data-show="5"><line x1="110" y1="216" x2="110.0" y2="239.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M110,246 L106.0,239.0 L114.0,239.0 z" fill="var(--muted)"/></g>
+<text x="118" y="235" text-anchor="start" style="font-size:11px;fill:var(--muted)" data-show="5">ships</text>
+</g></svg></div>
+    <ol class="anim-cap" aria-live="polite">
+      <li>The UPDATE changes page 0 in shared buffers, which is memory. Before that page may reach the data file, a WAL record of the change is appended to the WAL.</li>
+      <li>COMMIT waits until the WAL is flushed to disk, then reports success. The data file still holds the old page.</li>
+      <li>Suppose the server crashes now: shared buffers are lost. Recovery replays the WAL from the last checkpoint's redo record and rebuilds page 0 with order 42 paid.</li>
+      <li>No crash: within <code>checkpoint_timeout</code> (5 min) or before <code>max_wal_size</code> (1 GB) is exceeded, the checkpointer writes all dirty pages and logs a checkpoint record. WAL before the redo record is no longer needed for recovery.</li>
+      <li>The first change to page 0 after the checkpoint logs the whole 8 kB page instead of only the changed row (<code>full_page_writes</code>). A torn page write in a crash can be repaired from this image.</li>
+      <li>Standbys receive the same WAL records and replay them; the archive keeps them. A replication slot keeps WAL in <code>pg_wal</code> until its standby has received it. Point-in-time recovery is a base backup plus archived WAL replayed up to a chosen moment.</li>
+    </ol>
+  </figure>
+    <dl class="why">
+      <dt>Problem</dt><dd>Flushing every changed 8 kB data page at <code>COMMIT</code> costs much more than syncing one sequentially written log.</dd>
+      <dt>Mechanism</dt><dd><code>COMMIT</code> waits only for the WAL flush, and one flush can commit many transactions. Checkpoints write the pages later. More frequent checkpoints shorten crash recovery but flush pages more often and log more full pages.</dd>
+      <dt>Number</dt><dd>A checkpoint every <span class="big">5 min or 1 GB</span> of WAL, its writes spread over 90 % of the interval (<code>checkpoint_completion_target</code> 0.9).</dd>
+    </dl>
+    <div class="reveal" data-reveal="q3" data-ok="b">Answer: in the WAL. With the default <code>synchronous_commit = on</code>, <code>COMMIT</code> waits for the WAL flush to local disk; the changed page reaches the data file at a later checkpoint, and after a crash it is rebuilt from the WAL.</div>
+  </article>
+</section>
+
+<section id="story" data-rail="One morning" data-time="2 min">
+  <h2>Order 42, one morning</h2>
+  <p>The running example through all four ideas. Step through at your own pace.</p>
+  <div class="stepper">
+    <div class="st-head">
+      <div class="st-dots" role="group" aria-label="Steps">
+        <button class="st-dot i1" data-go="0" aria-current="step" aria-label="Step 1">1</button>
+        <button class="st-dot i4" data-go="1" aria-label="Step 2">2</button>
+        <button class="st-dot i4" data-go="2" aria-label="Step 3">3</button>
+        <button class="st-dot i2" data-go="3" aria-label="Step 4">4</button>
+        <button class="st-dot i2" data-go="4" aria-label="Step 5">5</button>
+        <button class="st-dot i3" data-go="5" aria-label="Step 6">6</button>
+      </div>
+      <div class="st-btns">
+        <button class="st-btn st-prev" disabled>Back</button>
+        <button class="st-btn st-next">Next</button>
+        <button class="st-btn st-all" aria-pressed="false">Show all</button>
+      </div>
+    </div>
+    <div class="st-step i1" data-step="0">
+      <h3><span class="idea-no" aria-hidden="true">1</span><span class="idea-name">uses idea 1: Row versions</span>09:00, the update</h3>
+      <p>The export job starts <code>BEGIN ISOLATION LEVEL REPEATABLE READ</code> and its first query; its snapshot is fixed now. A minute later the app marks order 42 paid. The table now holds two row versions of order 42: the old one with <code>xmax</code> set, the new one with the app's XID in <code>xmin</code>.</p>
+    </div>
+    <div class="st-step i4" data-step="1" hidden>
+      <h3><span class="idea-no" aria-hidden="true">4</span><span class="idea-name">uses idea 4: WAL and checkpoints</span>09:01, the commit</h3>
+      <p>The app commits. The server flushes the WAL record of the change to <code>pg_wal</code> and only then reports success. Page 0 of <code>orders</code> is dirty in shared buffers; the data file still says "new".</p>
+    </div>
+    <div class="st-step i4" data-step="2" hidden>
+      <h3><span class="idea-no" aria-hidden="true">4</span><span class="idea-name">uses idea 4: WAL and checkpoints</span>09:05, a checkpoint</h3>
+      <p>Five minutes after the last one, the checkpointer writes the dirty pages, page 0 included, to the data files. The next change to page 0 logs its full 8 kB image in the WAL. <code>num_timed</code> in <code>pg_stat_checkpointer</code> counts this checkpoint.</p>
+    </div>
+    <div class="st-step i2" data-step="3" hidden>
+      <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: VACUUM and the oldest snapshot</span>09:30, autovacuum visits</h3>
+      <p>autovacuum vacuums <code>orders</code> but leaves the old version of order 42 in place: the export snapshot is older than its deletion. <code>pg_stat_activity</code> shows the export session with <code>xact_start</code> 09:00 and the oldest <code>backend_xmin</code>; <code>n_dead_tup</code> of <code>orders</code> keeps rising.</p>
+    </div>
+    <div class="st-step i2" data-step="4" hidden>
+      <h3><span class="idea-no" aria-hidden="true">2</span><span class="idea-name">uses idea 2: VACUUM and the oldest snapshot</span>11:00, the export ends</h3>
+      <p>The export job commits. The next autovacuum run removes the dead versions of order 42 and marks their space free. New row versions fill that space; the table file keeps its size.</p>
+    </div>
+    <div class="st-step i3" data-step="5" hidden>
+      <h3><span class="idea-no" aria-hidden="true">3</span><span class="idea-name">uses idea 3: Freezing</span>Months later, the freeze</h3>
+      <p>Order 42 has not changed since. Once its row version's <code>xmin</code> is more than 50 million transactions old, a VACUUM that scans the page freezes it. At the latest when <code>age(relfrozenxid)</code> of <code>orders</code> reaches 200 million, autovacuum makes that scan.</p>
+    </div>
+  </div>
+</section>
+
+<section id="check" data-time="2 min">
+  <h2>Check yourself</h2>
+  <p>Six situations the page has not shown. Answer from memory; each feedback points back to the idea it uses.</p>
+  <div class="cq-list">
+    <div class="cq" data-ok="a" data-idea="2">
+      <div class="pq-q">A table has 10 million rows and default settings. <code>n_dead_tup</code> shows 1.5 million, and the last autovacuum was yesterday. Is autovacuum behind?</div>
+      <div class="opts"><button class="opt" data-v="a">No, it starts at about 2 million dead rows</button><button class="opt" data-v="b">Yes, it should start at 50 dead row versions</button><button class="opt" data-v="c">Yes, it should vacuum once every minute</button></div>
+      <div class="cq-fb" hidden>The threshold is 50 + 0.2 × 10,000,000 = 2,000,050 dead row versions, so 1.5 million is below it. <p class="why-not" data-v="b" hidden>50 is only the base threshold; 20 % of the table's rows is added to it.</p><p class="why-not" data-v="c" hidden><code>autovacuum_naptime</code> (1 min) is how often each database is checked, not how often each table is vacuumed.</p> <a href="#idea2">Idea 2</a></div>
+    </div>
+    <div class="cq" data-ok="c" data-idea="2">
+      <div class="pq-q"><code>n_dead_tup</code> on a busy table keeps rising although autovacuum runs. <code>pg_stat_activity</code> shows one session <code>idle in transaction</code> since three days ago. What helps first?</div>
+      <div class="opts"><button class="opt" data-v="a"><span>Run <code>VACUUM FULL</code> on the table now</span></button><button class="opt" data-v="b">Lower the autovacuum scale factor to 0.01</button><button class="opt" data-v="c">End that transaction, then let VACUUM run</button></div>
+      <div class="cq-fb" hidden>The open transaction keeps the dead row versions removable by nobody; once it ends, the next VACUUM can remove them. <code>idle_in_transaction_session_timeout</code> ends such sessions automatically. <p class="why-not" data-v="a" hidden><code>VACUUM FULL</code> locks the table against all use while it rewrites it, and the open transaction is still there afterwards.</p><p class="why-not" data-v="b" hidden>autovacuum would run more often, but each run still finds the same versions not removable.</p> <a href="#idea2">Idea 2</a></div>
+    </div>
+    <div class="cq" data-ok="b" data-idea="1">
+      <div class="pq-q">A migration runs <code>UPDATE orders SET region = 'EU'</code> on all 1 million rows in one transaction. What is in the table right after it commits?</div>
+      <div class="opts"><button class="opt" data-v="a">1 million row versions, changed in place</button><button class="opt" data-v="b">2 million row versions, half of them old</button><button class="opt" data-v="c">1 million row versions, old ones in WAL only</button></div>
+      <div class="cq-fb" hidden>Each updated row gets a new row version, and each old one stays with <code>xmax</code> set until VACUUM removes it. <p class="why-not" data-v="a" hidden>PostgreSQL never overwrites a row version on <code>UPDATE</code>; it writes a new one.</p><p class="why-not" data-v="c" hidden>The WAL logs the change, but the old row versions stay in the table pages for snapshots that may still need them.</p> <a href="#idea1">Idea 1</a></div>
+    </div>
+    <div class="cq" data-ok="b" data-idea="3">
+      <div class="pq-q">The log says <code>database "mydb" must be vacuumed within 99985967 transactions</code>. What do you do?</div>
+      <div class="opts"><button class="opt" data-v="a"><span>Run <code>VACUUM FULL</code> on the largest tables</span></button><button class="opt" data-v="b">End old transactions and slots, then VACUUM</button><button class="opt" data-v="c">Stop the server and vacuum in single-user mode</button></div>
+      <div class="cq-fb" hidden>The docs' steps: resolve old prepared transactions, end long-running transactions, drop old replication slots, then run a database-wide VACUUM so <code>datfrozenxid</code> can advance. <p class="why-not" data-v="a" hidden>The docs advise against <code>VACUUM FULL</code> here: it needs an XID itself, so it fails once no new XIDs are assigned.</p><p class="why-not" data-v="c" hidden>The docs call single-user mode unnecessary in typical cases and riskier, because it disables the wraparound safeguards.</p> <a href="#idea3">Idea 3</a></div>
+    </div>
+    <div class="cq" data-ok="a" data-idea="4">
+      <div class="pq-q">To make crash recovery faster, someone sets <code>checkpoint_timeout = 30s</code>. What else changes?</div>
+      <div class="opts"><button class="opt" data-v="a">More page writes and more WAL from full pages</button><button class="opt" data-v="b">Nothing else; only recovery gets faster</button><button class="opt" data-v="c">COMMIT no longer waits for the WAL flush</button></div>
+      <div class="cq-fb" hidden>Dirty pages are flushed more often, and the first change to each page after every checkpoint logs the whole page, so WAL volume goes up. <p class="why-not" data-v="b" hidden>The docs name both costs: more frequent page flushes and more full-page images in the WAL.</p><p class="why-not" data-v="c" hidden>Whether COMMIT waits is set by <code>synchronous_commit</code>, not by the checkpoint interval.</p> <a href="#idea4">Idea 4</a></div>
+    </div>
+    <div class="cq" data-ok="c" data-idea="4">
+      <div class="pq-q">A standby that uses a replication slot has been down for two days. With default settings, what grows on the primary?</div>
+      <div class="opts"><button class="opt" data-v="a">Nothing; the standby catches up from its own disk</button><button class="opt" data-v="b">Only the shared buffers, until the next restart</button><button class="opt" data-v="c"><span><code>pg_wal</code>, which keeps all WAL the slot still needs</span></button></div>
+      <div class="cq-fb" hidden>A slot keeps every WAL segment its consumer has not received. <code>max_slot_wal_keep_size</code> is -1 by default, so the WAL it retains is unlimited; <code>restart_lsn</code> and <code>wal_status</code> in <code>pg_replication_slots</code> show it. <p class="why-not" data-v="a" hidden>The standby needs the primary's WAL to catch up; the slot is how the primary keeps it.</p><p class="why-not" data-v="b" hidden>Shared buffers have a fixed size; the slot holds WAL files on disk.</p> <a href="#idea4">Idea 4</a></div>
+    </div>
+  </div>
+  <p class="score" id="score" hidden></p>
+  <div class="selfx">
+    <label class="pq-q" for="selfx-a">Explain to a colleague who has not read this page why one transaction left open for a day can make a busy table grow. One or two sentences, without scrolling up.</label>
+    <textarea id="selfx-a" placeholder="Write it from memory, then compare."></textarea>
+    <details><summary>Compare with a model answer</summary><p>Every update leaves the old row version behind, and VACUUM may remove it only when no open snapshot can still see it. A transaction open for a day keeps every version deleted since then, so new row versions need new space and the table grows; the space is reused once the transaction ends and VACUUM runs.</p></details>
+  </div>
+</section>
+
+<section id="recap">
+  <h2>Recap</h2>
+  <figure class="overview">
+    <div class="wide-only"><svg viewBox="0 0 640 300" role="img" aria-label="The parts of a PostgreSQL server this page is about. An app session writes row versions into a table page in shared buffers (idea 1); an export job reads with an old snapshot and autovacuum removes dead row versions (idea 2) and freezes old ones (idea 3); every change is logged in the WAL, checkpoints write dirty pages to the data files, and standbys and the archive receive the WAL (idea 4)."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="16" y="24" width="170" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="28" y="43" style="font-weight:600">App session</text>
+<text x="28" y="59" style="font-size:11px;fill:var(--muted)">UPDATE order 42</text>
+<rect x="16" y="86" width="170" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="28" y="105" style="font-weight:600">Export job</text>
+<text x="28" y="121" style="font-size:11px;fill:var(--muted)">one long snapshot</text>
+<rect x="16" y="148" width="170" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="28" y="167" style="font-weight:600">autovacuum</text>
+<text x="28" y="183" style="font-size:11px;fill:var(--muted)">removes, freezes</text>
+<text x="170" y="62" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<text x="170" y="124" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="152" y="186" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="170" y="186" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<rect x="240" y="16" width="190" height="178" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="252" y="35" style="font-weight:600">Shared buffers (memory)</text>
+<rect x="250" y="46" width="170" height="136" rx="0" fill="var(--bg)" stroke="var(--line)"/>
+<text x="260" y="64" style="font:600 11px var(--font-ui);fill:var(--muted)">orders, page 0</text>
+<text x="260" y="86" style="font-size:10.5px;fill:var(--muted)">ctid</text>
+<text x="302" y="86" style="font-size:10.5px;fill:var(--muted)">xmin</text>
+<text x="342" y="86" style="font-size:10.5px;fill:var(--muted)">xmax</text>
+<text x="378" y="86" style="font-size:10.5px;fill:var(--muted)">status</text>
+<text x="260" y="108" style="font:11px var(--font-mono);fill:var(--muted)">(0,1)</text>
+<text x="302" y="108" style="font:11px var(--font-mono);fill:var(--muted)">100</text>
+<text x="342" y="108" style="font:11px var(--font-mono);fill:var(--muted)">101</text>
+<text x="378" y="108" style="font:11px var(--font-mono);fill:var(--muted)">new</text>
+<text x="260" y="128" style="font:11px var(--font-mono)">(0,2)</text>
+<text x="302" y="128" style="font:11px var(--font-mono)">101</text>
+<text x="342" y="128" style="font:11px var(--font-mono)">0</text>
+<text x="378" y="128" style="font:11px var(--font-mono)">paid</text>
+<text x="260" y="150" style="font-size:10.5px;fill:var(--muted)">old version</text>
+<text x="260" y="166" style="font-size:10.5px;fill:var(--muted)">stays until VACUUM</text>
+<text x="404" y="166" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<g class="edge"><line x1="186" y1="46" x2="233.0" y2="46.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M240,46 L233.0,50.0 L233.0,42.0 z" fill="var(--muted)"/></g>
+<text x="213" y="38" text-anchor="middle" style="font-size:11px;fill:var(--muted)">writes</text>
+<g class="edge"><line x1="186" y1="108" x2="243.0" y2="108.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M250,108 L243.0,112.0 L243.0,104.0 z" fill="var(--muted)"/></g>
+<text x="216" y="100" text-anchor="middle" style="font-size:11px;fill:var(--muted)">reads</text>
+<g class="edge"><line x1="186" y1="170" x2="243.0" y2="170.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M250,170 L243.0,174.0 L243.0,166.0 z" fill="var(--muted)"/></g>
+<text x="214" y="162" text-anchor="middle" style="font-size:11px;fill:var(--muted)">vacuums</text>
+<rect x="480" y="24" width="144" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="492" y="43" style="font-weight:600">WAL</text>
+<text x="492" y="59" style="font-size:11px;fill:var(--muted)">pg_wal, on disk</text>
+<text x="606" y="47" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<g class="edge"><line x1="430" y1="46" x2="473.0" y2="46.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M480,46 L473.0,50.0 L473.0,42.0 z" fill="var(--muted)"/></g>
+<text x="455" y="38" text-anchor="middle" style="font-size:11px;fill:var(--muted)">logs</text>
+<rect x="480" y="246" width="144" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="492" y="265" style="font-weight:600">Standby, archive</text>
+<text x="492" y="281" style="font-size:11px;fill:var(--muted)">receive the WAL</text>
+<g class="edge"><line x1="552" y1="68" x2="552.0" y2="239.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M552,246 L548.0,239.0 L556.0,239.0 z" fill="var(--muted)"/></g>
+<text x="560" y="160" style="font-size:11px;fill:var(--muted)">ships</text>
+<rect x="240" y="246" width="190" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="252" y="265" style="font-weight:600">Data files</text>
+<text x="252" y="281" style="font-size:11px;fill:var(--muted)">table and index pages</text>
+<g class="edge"><line x1="335" y1="194" x2="335.0" y2="239.0" stroke="var(--muted)" stroke-width="1.5"/><path d="M335,246 L331.0,239.0 L339.0,239.0 z" fill="var(--muted)"/></g>
+<text x="343" y="216" text-anchor="start" style="font-size:11px;fill:var(--muted)">checkpoint</text>
+<text x="343" y="230" text-anchor="start" style="font-size:11px;fill:var(--muted)">writes</text>
+<text x="412" y="225" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+</g></svg></div><div class="narrow-only"><svg viewBox="0 0 360 368" role="img" aria-label="The parts of a PostgreSQL server this page is about, top to bottom, with the ideas that concern each part."><g style="font: 12px var(--font-body); fill: var(--ink)">
+<rect x="4" y="4" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="23" style="font-size:13px;font-weight:600">App session</text>
+<text x="62" y="40" style="font-size:12px;fill:var(--muted)">UPDATE writes a new row version</text>
+<text x="20" y="31" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="4" y="56" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="75" style="font-size:13px;font-weight:600">Export job</text>
+<text x="62" y="92" style="font-size:12px;fill:var(--muted)">reads with one long snapshot</text>
+<text x="20" y="83" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<rect x="4" y="108" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="127" style="font-size:13px;font-weight:600">Shared buffers</text>
+<text x="62" y="144" style="font-size:12px;fill:var(--muted)">table pages with row versions</text>
+<text x="20" y="135" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i1)">1</text>
+<rect x="4" y="160" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="179" style="font-size:13px;font-weight:600">autovacuum</text>
+<text x="62" y="196" style="font-size:12px;fill:var(--muted)">removes dead versions, freezes old</text>
+<text x="20" y="187" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i2)">2</text>
+<text x="42" y="187" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i3)">3</text>
+<rect x="4" y="212" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="231" style="font-size:13px;font-weight:600">WAL in pg_wal</text>
+<text x="62" y="248" style="font-size:12px;fill:var(--muted)">logged before COMMIT returns</text>
+<text x="20" y="239" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="4" y="264" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="283" style="font-size:13px;font-weight:600">Data files</text>
+<text x="62" y="300" style="font-size:12px;fill:var(--muted)">written at each checkpoint</text>
+<text x="20" y="291" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+<rect x="4" y="316" width="352" height="44" rx="0" fill="var(--surface)" stroke="var(--line)"/>
+<text x="62" y="335" style="font-size:13px;font-weight:600">Standby, archive</text>
+<text x="62" y="352" style="font-size:12px;fill:var(--muted)">receive the same WAL</text>
+<text x="20" y="343" text-anchor="middle" style="font:600 14px var(--font-mono);fill:var(--i4)">4</text>
+</g></svg></div>
+  </figure>
+  <ul class="recap-lines">
+    <li class="i1"><span class="itag"><span class="n">1</span>Row versions</span><span><code>UPDATE</code> writes a new row version and sets <code>xmax</code> on the old one; each snapshot picks the version that was committed for it.</span></li>
+    <li class="i2"><span class="itag"><span class="n">2</span>VACUUM and the oldest snapshot</span><span>VACUUM frees dead row versions for reuse, but only those deleted before the oldest open snapshot; one long transaction makes tables grow.</span></li>
+    <li class="i3"><span class="itag"><span class="n">3</span>Freezing</span><span>VACUUM freezes old row versions before the 32-bit XID counter wraps; forced at 200 million, writes stop 3 million before wraparound.</span></li>
+    <li class="i4"><span class="itag"><span class="n">4</span>WAL and checkpoints</span><span>COMMIT waits for the WAL; checkpoints write pages every 5 min or 1 GB; standbys and PITR replay the same WAL.</span></li>
+  </ul>
+</section>
+
+<section id="reference" data-time="as needed">
+  <h2>Reference</h2>
+  <p>Open only what you need. Defaults as given in the PostgreSQL 19 documentation.</p>
+  <div class="ref-list">
+<details class="ref i1"><summary><span class="itag"><span class="n">1</span>Row versions</span><span>System columns, row header, HOT updates</span></summary>
+<div class="ref-body">
+<pre>SELECT ctid, xmin, xmax, * FROM orders WHERE id = 42;
+SELECT pg_current_xact_id();     -- assigns an XID if none yet
+SELECT pg_current_snapshot();    -- xmin:xmax:xip_list</pre>
+<table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>xmin</code></td><td>XID of the inserting transaction for this row version.</td></tr>
+<tr><td><code>xmax</code></td><td>XID of the deleting transaction, or zero. Nonzero in a visible version usually means the deleter has not committed or rolled back.</td></tr>
+<tr><td><code>ctid</code></td><td>Physical location (page, item) of the row version; changes on update and on table rewrites, so never use it as a row identifier.</td></tr>
+<tr><td><code>t_ctid</code></td><td>In the row header: the TID of this or a newer row version.</td></tr></table>
+<p>Each table is an array of 8 kB pages (usually). Each row version has a fixed header of 23 bytes on most machines, with <code>t_xmin</code> (4 bytes), <code>t_xmax</code> (4), <code>t_ctid</code> (6) and flag bits. Read Committed takes a new snapshot for each statement; Repeatable Read keeps the snapshot of the transaction's first statement.</p>
+<p>HOT (heap-only tuple) update: when no indexed column changes and the page has room, the new version needs no new index entries, and intermediate versions on that page can be removed during normal operation, including by a <code>SELECT</code>. Lower a table's <code>fillfactor</code> to leave room; <code>n_tup_hot_upd</code> in <code>pg_stat_user_tables</code> counts HOT updates.</p></div>
+</details>
+<details class="ref i2"><summary><span class="itag"><span class="n">2</span>VACUUM and the oldest snapshot</span><span>Finding bloat and what holds it back</span></summary>
+<div class="ref-body">
+<pre>-- dead row versions and last vacuum per table
+SELECT relname, n_live_tup, n_dead_tup, last_autovacuum, autovacuum_count
+FROM pg_stat_user_tables ORDER BY n_dead_tup DESC;
+
+-- sessions holding the oldest snapshots
+SELECT pid, state, xact_start, age(backend_xid), age(backend_xmin)
+FROM pg_stat_activity ORDER BY age(backend_xmin) DESC NULLS LAST;
+
+-- replication slots that hold back VACUUM
+SELECT slot_name, xmin, catalog_xmin, age(xmin) FROM pg_replication_slots;</pre>
+<table><tr><th>Who holds back cleanup</th><th>Where you see it</th><th>Remedy in the docs</th></tr>
+<tr><td>long or idle open transaction</td><td><code>pg_stat_activity</code>: <code>state</code>, <code>xact_start</code>, <code>backend_xmin</code></td><td>commit, roll back or <code>pg_terminate_backend</code>; <code>idle_in_transaction_session_timeout</code></td></tr>
+<tr><td>replication slot</td><td><code>pg_replication_slots.xmin</code>: VACUUM cannot remove rows deleted by any later transaction</td><td>drop slots of servers that no longer exist</td></tr>
+<tr><td>standby queries</td><td><code>hot_standby_feedback</code> (default off) can bloat the primary</td><td>leave off, or accept query cancels on the standby</td></tr></table>
+<table><tr><th>Setting</th><th>Default</th><th>Effect</th></tr>
+<tr><td><code>autovacuum</code></td><td class="num">on</td><td>needs <code>track_counts</code>; anti-wraparound runs happen even when off</td></tr>
+<tr><td><code>autovacuum_naptime</code></td><td class="num">1min</td><td>minimum delay between runs on one database</td></tr>
+<tr><td><code>autovacuum_max_workers</code></td><td class="num">3</td><td>workers running at once</td></tr>
+<tr><td><code>autovacuum_vacuum_threshold</code></td><td class="num">50</td><td>base of the vacuum threshold</td></tr>
+<tr><td><code>autovacuum_vacuum_scale_factor</code></td><td class="num">0.2</td><td>fraction of <code>reltuples</code> added to it</td></tr>
+<tr><td><code>autovacuum_vacuum_max_threshold</code></td><td class="num">100,000,000</td><td>cap on the computed threshold</td></tr>
+<tr><td><code>autovacuum_vacuum_insert_threshold</code></td><td class="num">1000</td><td>inserts that also trigger a vacuum (plus 0.2 of unfrozen pages)</td></tr>
+<tr><td><code>autovacuum_analyze_threshold</code> / <code>_scale_factor</code></td><td class="num">50 / 0.1</td><td>trigger for <code>ANALYZE</code></td></tr>
+<tr><td><code>autovacuum_vacuum_cost_delay</code></td><td class="num">2ms</td><td>sleep when the cost limit (<code>vacuum_cost_limit</code>, 200) is reached</td></tr>
+<tr><td><code>idle_in_transaction_session_timeout</code></td><td class="num">0 (off)</td><td>ends sessions idle inside an open transaction</td></tr>
+<tr><td><code>transaction_timeout</code></td><td class="num">0 (off)</td><td>ends sessions whose transaction runs longer</td></tr></table>
+<p>Plain <code>VACUUM</code> runs alongside reads and writes and returns space to the operating system only for empty pages at the end of the table. <code>VACUUM FULL</code>, <code>CLUSTER</code> and <code>REPACK</code> rewrite the table under an <code>ACCESS EXCLUSIVE</code> lock (<code>REPACK CONCURRENTLY</code> holds it only to swap files) and need extra disk space about the size of the table. VACUUM also sets the visibility map's all-visible bits, which let index-only scans skip the heap.</p></div>
+</details>
+<details class="ref i3"><summary><span class="itag"><span class="n">3</span>Freezing</span><span>XID age, thresholds and wraparound recovery</span></summary>
+<div class="ref-body">
+<pre>SELECT c.oid::regclass AS table_name,
+       greatest(age(c.relfrozenxid), age(t.relfrozenxid)) AS age
+FROM pg_class c
+LEFT JOIN pg_class t ON c.reltoastrelid = t.oid
+WHERE c.relkind IN ('r', 'm');
+
+SELECT datname, age(datfrozenxid) FROM pg_database;</pre>
+<table><tr><th>Setting or limit</th><th>Default</th><th>What happens</th></tr>
+<tr><td><code>vacuum_freeze_min_age</code></td><td class="num">50 million</td><td>row versions with an older XID get frozen when VACUUM scans their page</td></tr>
+<tr><td><code>vacuum_freeze_table_age</code></td><td class="num">150 million</td><td>VACUUM scans every page not yet all-frozen (aggressive vacuum)</td></tr>
+<tr><td><code>autovacuum_freeze_max_age</code></td><td class="num">200 million</td><td>autovacuum forced "to prevent wraparound", even if autovacuum is off; not cancelled by lock requests</td></tr>
+<tr><td><code>vacuum_failsafe_age</code></td><td class="num">1.6 billion</td><td>VACUUM drops cost delay and skips non-essential work such as index vacuuming</td></tr>
+<tr><td>warning</td><td class="num">100 million left</td><td><code>WARNING: database "mydb" must be vacuumed within ... transactions</code></td></tr>
+<tr><td>stop</td><td class="num">3 million left</td><td>no new XIDs; only read-only transactions start</td></tr></table>
+<p>Recovery steps from the docs, in order: resolve old prepared transactions (<code>pg_prepared_xacts</code>); end long-running transactions (<code>pg_stat_activity</code>, large <code>age(backend_xid)</code> or <code>age(backend_xmin)</code>); drop old replication slots (<code>pg_replication_slots</code>, large <code>age(xmin)</code>); run a database-wide <code>VACUUM</code> as superuser. Avoid <code>VACUUM FULL</code> and <code>VACUUM FREEZE</code> here. Multixact IDs, used when several transactions lock one row, are 32-bit too and age the same way (<code>autovacuum_multixact_freeze_max_age</code> 400 million).</p></div>
+</details>
+<details class="ref i4"><summary><span class="itag"><span class="n">4</span>WAL and checkpoints</span><span>Settings and views</span></summary>
+<div class="ref-body">
+<pre>SELECT num_timed, num_requested, num_done, write_time, sync_time, buffers_written
+FROM pg_stat_checkpointer;
+
+SELECT wal_records, wal_fpi, wal_bytes, wal_buffers_full FROM pg_stat_wal;
+
+SELECT slot_name, restart_lsn, wal_status FROM pg_replication_slots;</pre>
+<table><tr><th>Setting</th><th>Default</th><th>Effect</th></tr>
+<tr><td><code>wal_level</code></td><td class="num">replica</td><td>enough WAL for archiving and replication; <code>logical</code> adds logical decoding</td></tr>
+<tr><td><code>synchronous_commit</code></td><td class="num">on</td><td>COMMIT waits for the local WAL flush; <code>off</code> risks losing the last transactions in a crash, not corruption</td></tr>
+<tr><td><code>fsync</code></td><td class="num">on</td><td>off can cause unrecoverable corruption after a crash</td></tr>
+<tr><td><code>full_page_writes</code></td><td class="num">on</td><td>logs the whole page on its first change after a checkpoint</td></tr>
+<tr><td><code>wal_buffers</code></td><td class="num">-1</td><td>1/32 of <code>shared_buffers</code>, between 64kB and one WAL segment</td></tr>
+<tr><td><code>checkpoint_timeout</code></td><td class="num">5min</td><td>maximum time between automatic checkpoints</td></tr>
+<tr><td><code>max_wal_size</code></td><td class="num">1GB</td><td>soft limit; a checkpoint starts before it is exceeded</td></tr>
+<tr><td><code>min_wal_size</code></td><td class="num">80MB</td><td>WAL kept for recycling even when idle</td></tr>
+<tr><td><code>checkpoint_completion_target</code></td><td class="num">0.9</td><td>spreads checkpoint writes over 90 % of the interval</td></tr>
+<tr><td><code>checkpoint_warning</code></td><td class="num">30s</td><td>logs a hint to raise <code>max_wal_size</code> when WAL-triggered checkpoints come closer</td></tr>
+<tr><td><code>wal_keep_size</code></td><td class="num">0</td><td>extra WAL kept for standbys</td></tr>
+<tr><td><code>max_slot_wal_keep_size</code></td><td class="num">-1</td><td>slots may keep unlimited WAL</td></tr></table>
+<p>In <code>pg_stat_checkpointer</code>, <code>num_timed</code> counts checkpoints started by <code>checkpoint_timeout</code> and <code>num_requested</code> the requested ones; both include skipped checkpoints, <code>num_done</code> only completed ones. WAL is stored in 16 MB segment files; a record's position is its LSN, a byte offset into the WAL. Old segments are recycled after a checkpoint, unless archiving, a replication slot or <code>wal_keep_size</code> still needs them.</p></div>
+</details>
+<details class="ref i0"><summary><span class="itag"><span class="n">·</span>Overall</span><span>Sources</span></summary>
+<div class="ref-body">
+<p>PostgreSQL 19 documentation, fetched December 2026 from postgresql.org/docs/current. Every number and default on this page comes from these pages; the toy XIDs and the <code>orders</code> example are invented for illustration.</p>
+<ul class="goals">
+<li><a href="https://www.postgresql.org/docs/current/mvcc-intro.html">13.1 Concurrency Control: Introduction (MVCC)</a> and <a href="https://www.postgresql.org/docs/current/transaction-iso.html">13.2 Transaction Isolation</a></li>
+<li><a href="https://www.postgresql.org/docs/current/ddl-system-columns.html">5.6 System Columns</a> and <a href="https://www.postgresql.org/docs/current/transaction-id.html">67.1 Transactions and Identifiers</a></li>
+<li><a href="https://www.postgresql.org/docs/current/storage-page-layout.html">66.6 Database Page Layout</a>, <a href="https://www.postgresql.org/docs/current/storage-vm.html">66.4 Visibility Map</a>, <a href="https://www.postgresql.org/docs/current/storage-hot.html">66.7 Heap-Only Tuples</a></li>
+<li><a href="https://www.postgresql.org/docs/current/routine-vacuuming.html">24.1 Routine Vacuuming</a>, <a href="https://www.postgresql.org/docs/current/sql-vacuum.html">VACUUM</a>, <a href="https://www.postgresql.org/docs/current/runtime-config-vacuum.html">19.10 Vacuuming settings</a></li>
+<li><a href="https://www.postgresql.org/docs/current/runtime-config-client.html">19.11 Client Connection Defaults</a> (<code>idle_in_transaction_session_timeout</code>) and <a href="https://www.postgresql.org/docs/current/functions-info.html">9.27 System Information Functions</a> (snapshots, <code>age</code>)</li>
+<li><a href="https://www.postgresql.org/docs/current/wal.html">28 Reliability and the Write-Ahead Log</a>: <a href="https://www.postgresql.org/docs/current/wal-reliability.html">28.1 Reliability</a>, <a href="https://www.postgresql.org/docs/current/wal-intro.html">28.3 WAL</a>, <a href="https://www.postgresql.org/docs/current/wal-async-commit.html">28.4 Asynchronous Commit</a>, <a href="https://www.postgresql.org/docs/current/wal-configuration.html">28.5 WAL Configuration</a>, <a href="https://www.postgresql.org/docs/current/wal-internals.html">28.6 WAL Internals</a></li>
+<li><a href="https://www.postgresql.org/docs/current/runtime-config-wal.html">19.5 Write Ahead Log settings</a> and <a href="https://www.postgresql.org/docs/current/runtime-config-replication.html">19.6 Replication settings</a></li>
+<li><a href="https://www.postgresql.org/docs/current/continuous-archiving.html">25.3 Continuous Archiving and PITR</a>, <a href="https://www.postgresql.org/docs/current/warm-standby.html">26.2 Log-Shipping Standby Servers</a>, <a href="https://www.postgresql.org/docs/current/hot-standby.html">26.4 Hot Standby</a>, <a href="https://www.postgresql.org/docs/current/view-pg-replication-slots.html">pg_replication_slots</a></li>
+<li><a href="https://www.postgresql.org/docs/current/monitoring-stats.html">27.2 The Cumulative Statistics System</a> (<code>pg_stat_activity</code>, <code>pg_stat_user_tables</code>, <code>pg_stat_checkpointer</code>, <code>pg_stat_wal</code>)</li>
+</ul></div>
+</details>
+  </div>
+</section>
+
+</div>
+<script>
+// deep-dive house style: the page's own interactions, driven by markup only.
+//  - pre-questions (.pq[data-pq]) with the answer in the matching .reveal[data-reveal][data-ok]
+//  - step-through stories (.stepper with .st-step, .st-dot[data-go], .st-prev/.st-next/.st-all)
+//  - step animations of small examples (figure.anim with data-show/-dim/-hot/-move)
+// Pages write markup as in assets/template.html and need no script of their own.
+(function () {
+  // ---------- pre-questions: commit a guess, reveal inside the matching idea ----------
+  var guesses = {};
+  var key = 'dd-guesses:' + location.pathname;
+  try { guesses = JSON.parse(sessionStorage.getItem(key) || '{}'); } catch (e) {}
+  function renderReveal(q) {
+    var box = document.querySelector('.reveal[data-reveal="' + q + '"]');
+    if (!box) return;
+    if (!box.hasAttribute('data-answer')) box.setAttribute('data-answer', box.innerHTML);
+    var g = guesses[q], ok = box.getAttribute('data-ok');
+    var head = g ? (g === ok ? '<b>Your guess was right.</b> ' : '<b>You guessed differently.</b> ')
+                 : '<b>Guess ' + q.replace(/\D/g, '') + '.</b> ';
+    box.innerHTML = head + box.getAttribute('data-answer');
+    box.hidden = false;
+  }
+  document.querySelectorAll('.pq[data-pq]').forEach(function (pq) {
+    var q = pq.getAttribute('data-pq');
+    pq.querySelectorAll('.opt').forEach(function (b) {
+      b.setAttribute('aria-pressed', guesses[q] === b.getAttribute('data-v') ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        guesses[q] = b.getAttribute('data-v');
+        pq.querySelectorAll('.opt').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        try { sessionStorage.setItem(key, JSON.stringify(guesses)); } catch (e) {}
+        renderReveal(q);
+      });
+    });
+    renderReveal(q);
+  });
+
+  // ---------- step-through stories ----------
+  document.querySelectorAll('.stepper').forEach(function (st) {
+    var steps = st.querySelectorAll('.st-step'), dots = st.querySelectorAll('.st-dot');
+    var prev = st.querySelector('.st-prev'), next = st.querySelector('.st-next'), all = st.querySelector('.st-all');
+    var cur = 0, showAll = false;
+    if (!steps.length) return;
+    function go(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach(function (s, k) { s.hidden = !showAll && k !== cur; });
+      dots.forEach(function (d, k) { if (k === cur && !showAll) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+      if (prev) prev.disabled = showAll || cur === 0;
+      if (next) next.disabled = showAll || cur === steps.length - 1;
+    }
+    if (prev) prev.addEventListener('click', function () { go(cur - 1); });
+    if (next) next.addEventListener('click', function () { go(cur + 1); });
+    function setAll(v) {
+      showAll = v; st.classList.toggle('all', v);
+      if (all) { all.setAttribute('aria-pressed', String(v)); all.textContent = v ? 'One at a time' : 'Show all'; }
+    }
+    dots.forEach(function (d) { d.addEventListener('click', function () { setAll(false); go(+d.getAttribute('data-go')); }); });
+    if (all) all.addEventListener('click', function () { setAll(!showAll); go(cur); });
+    if (!st.hasAttribute('tabindex')) st.setAttribute('tabindex', '0');
+    st.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
+    st.addEventListener('keydown', function (e) {
+      if (e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1);
+    });
+    go(0);
+  });
+
+  // ---------- step animations: the reader advances them, never autoplay ----------
+  function rng(v, k) {           // "a" = from step a on, "a-b" = steps a up to b-1
+    if (v == null) return null;
+    var p = v.split('-'), a = +p[0], b = p.length > 1 ? +p[1] : Infinity;
+    return k >= a && k < b;
+  }
+  document.querySelectorAll('figure.anim').forEach(function (fig) {
+    var caps = fig.querySelectorAll('.anim-cap li'), last = caps.length - 1, k = 0, timer = null;
+    var back = fig.querySelector('[data-a="back"]'), next = fig.querySelector('[data-a="next"]'),
+        play = fig.querySelector('[data-a="play"]'), num = fig.querySelector('.anim-n');
+    if (last < 0 || !back || !next || !play) return;
+    function set(i) {
+      k = Math.max(0, Math.min(last, i));
+      fig.querySelectorAll('[data-show]').forEach(function (el) { el.classList.toggle('off', !rng(el.getAttribute('data-show'), k)); });
+      fig.querySelectorAll('[data-dim]').forEach(function (el) { el.classList.toggle('dim', !!rng(el.getAttribute('data-dim'), k)); });
+      fig.querySelectorAll('[data-hot]').forEach(function (el) { el.classList.toggle('hot', !!rng(el.getAttribute('data-hot'), k)); });
+      fig.querySelectorAll('[data-move]').forEach(function (el) {
+        var pos = '0,0';
+        el.getAttribute('data-move').split(' ').forEach(function (m) { var q = m.split(':'); if (+q[0] <= k) pos = q[1]; });
+        var xy = pos.split(',');
+        el.style.transform = 'translate(' + xy[0] + 'px,' + xy[1] + 'px)';
+      });
+      caps.forEach(function (li, j) { li.hidden = j !== k; });
+      if (num) num.textContent = 'step ' + (k + 1) + ' of ' + (last + 1);
+      back.disabled = k === 0; next.disabled = k === last;
+      if (!timer) play.textContent = k === last ? 'Replay' : 'Play';
+    }
+    function stop() { clearInterval(timer); timer = null; set(k); }
+    play.addEventListener('click', function () {
+      if (timer) { stop(); return; }
+      if (k === last) set(0);
+      play.textContent = 'Pause';
+      timer = setInterval(function () { if (k >= last) stop(); else set(k + 1); }, 1800);
+    });
+    back.addEventListener('click', function () { if (timer) stop(); set(k - 1); });
+    next.addEventListener('click', function () { if (timer) stop(); set(k + 1); });
+    fig.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { if (timer) stop(); set(k + 1); }
+      else if (e.key === 'ArrowLeft') { if (timer) stop(); set(k - 1); }
+    });
+    fig.classList.add('anim-init'); set(0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { fig.classList.remove('anim-init'); }); });
+  });
+})();
+
+// deep-dive house style: the section menu. Marks the section in view (aria-current), scrolls the
+// phone menu to it, sizes step-animation drawings for the screen, adds the reference open/close
+// button, and remembers where the reader stopped (browser storage only) to mark it on return.
+(function () {
+  var rail = document.querySelector('nav.dd-rail');
+  if (!rail) return;
+  var links = Array.prototype.slice.call(rail.querySelectorAll('a[href^="#"]'));
+  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var key = 'dd-stopped:' + location.pathname + ':' + document.title;
+  var stopped = null;
+  try { stopped = localStorage.getItem(key); } catch (e) {}
+  var note = rail.querySelector('.stopped-note');
+  if (stopped && stopped !== targets[0].id) {
+    links.forEach(function (a) { if (a.getAttribute('href') === '#' + stopped) a.classList.add('stopped'); });
+    if (note) note.hidden = false;
+  }
+  function current() {
+    if (window.scrollY < 40) return 0;
+    var y = window.innerHeight * 0.3, cur = 0;
+    targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top <= y) cur = i; });
+    return cur;
+  }
+  var last = -1, saveTimer = null;
+  function update() {
+    var c = current();
+    if (c !== last) {
+      links.forEach(function (a, i) { a.setAttribute('aria-current', i === c ? 'true' : 'false'); });
+      if (window.innerWidth <= 1279) {
+        var a = links[c];
+        var left = a.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft - 16;
+        rail.scrollTo({ left: Math.max(0, left), behavior: last === -1 ? 'auto' : 'smooth' });
+      }
+      last = c;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { try { localStorage.setItem(key, targets[c].id); } catch (e) {} }, 1500);
+    }
+    var mid = window.innerHeight * 0.45;
+    document.querySelectorAll('.idea-block').forEach(function (b) {
+      var r = b.getBoundingClientRect();
+      b.classList.toggle('current', r.top < mid && r.bottom > mid);
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+
+  // phones: a drawing shrinks to fit the screen, but only as far as its smallest label stays
+  // at 9px or more; below that it keeps that width and scrolls sideways
+  function smallestFont(svg) {
+    var min = Infinity;
+    svg.querySelectorAll('text').forEach(function (t) {
+      var f = parseFloat(getComputedStyle(t).fontSize);
+      if (f > 0 && f < min) min = f;
+    });
+    return min === Infinity ? 12 : min;
+  }
+  function sizeDrawings() {
+    var narrow = window.innerWidth <= 560;
+    document.querySelectorAll('figure.anim .anim-stage svg').forEach(function (svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      svg.style.minWidth = narrow && vb && vb.width ? Math.ceil(vb.width * 9 / smallestFont(svg)) + 'px' : '';
+      // and on wide screens it grows at most a little past its drawn size
+      svg.style.maxWidth = !narrow && vb && vb.width ? Math.round(vb.width * 1.9) + 'px' : '';
+    });
+  }
+  sizeDrawings();
+  window.addEventListener('resize', sizeDrawings);
+
+  // reference: one button to open or close every part
+  var refs = document.querySelectorAll('#reference details.ref');
+  var intro = document.querySelector('#reference > p');
+  if (refs.length >= 4 && intro) {
+    var tools = document.createElement('div');
+    tools.className = 'ref-tools';
+    intro.parentNode.insertBefore(tools, intro);
+    tools.appendChild(intro);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    tools.appendChild(btn);
+    function label() {
+      var allOpen = Array.prototype.every.call(refs, function (d) { return d.open; });
+      btn.textContent = allOpen ? 'Close all' : 'Open all';
+      return allOpen;
+    }
+    btn.addEventListener('click', function () {
+      var close = label();
+      refs.forEach(function (d) { d.open = !close; });
+      label();
+    });
+    refs.forEach(function (d) { d.addEventListener('toggle', label); });
+    label();
+  }
+})();
+
+// deep-dive house style: the check layer. Commit-then-reveal questions with elaborated
+// feedback (why the answer is right, and why the chosen wrong option is wrong), a
+// self-explanation box whose model answer opens only after the reader wrote something,
+// and a spaced re-check: when the reader comes back a day or more after answering, the
+// page offers the same questions again, the ones missed last time first.
+// State stays in this browser (localStorage); the page works the same without it.
+(function () {
+  var list = document.querySelector('.cq-list');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.cq'));
+  var key = 'dd-check:' + location.pathname + ':' + document.title;
+  var DAY = 864e5, MIN_GAP = 0.8 * DAY;
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  items.forEach(function (cq, i) { if (!cq.dataset.id) cq.dataset.id = 'q' + (i + 1); });
+
+  var answered = 0, correct = 0, res = {};
+  var names = { '0': 'the whole picture' };
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify({ last: Date.now(), res: res })); } catch (e) {}
+  }
+  items.forEach(function (cq) {
+    var ok = cq.getAttribute('data-ok'), idea = cq.getAttribute('data-idea');
+    cq.classList.add('i' + idea);
+    cq.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (cq.dataset.done) return;
+        cq.dataset.done = '1'; answered++;
+        var v = b.getAttribute('data-v'), right = v === ok;
+        if (right) correct++;
+        res[cq.dataset.id] = right ? 1 : 0;
+        cq.querySelectorAll('.opt').forEach(function (o) {
+          o.disabled = true;
+          if (o.getAttribute('data-v') === ok) o.classList.add('right');
+          else if (o === b) o.classList.add('wrong');
+        });
+        var fb = cq.querySelector('.cq-fb');
+        fb.querySelectorAll('.why-not').forEach(function (w) { w.hidden = w.getAttribute('data-v') !== v; });
+        fb.insertAdjacentHTML('afterbegin', right ? '<b>Right.</b> ' : '<b>Not quite.</b> ');
+        fb.hidden = false;
+        if (answered === items.length) {
+          save();
+          var weak = items.filter(function (c) { return !res[c.dataset.id]; })
+            .map(function (c) { var n = c.getAttribute('data-idea'); return names[n] || 'idea ' + n; })
+            .filter(function (n, k, a) { return a.indexOf(n) === k; });
+          var sc = document.getElementById('score');
+          if (sc) {
+            sc.textContent = correct + ' of ' + items.length + ' right.' +
+              (weak.length ? ' Worth another look: ' + weak.join(', ') + '.' : '') +
+              ' Open this page again in about a week: it will ask these questions once more, which keeps the ideas for longer than rereading.';
+            sc.hidden = false;
+          }
+        }
+      });
+    });
+  });
+
+  // self-explanation: write first, then compare
+  document.querySelectorAll('.selfx').forEach(function (box) {
+    var ta = box.querySelector('textarea'), det = box.querySelector('details');
+    if (!ta || !det) return;
+    var sum = det.querySelector('summary'), label = sum.textContent;
+    function lock() {
+      var locked = ta.value.trim().length < 15;
+      det.classList.toggle('locked', locked);
+      sum.textContent = locked ? 'Write your answer first, then compare' : label;
+      if (locked) det.open = false;
+    }
+    sum.addEventListener('click', function (e) { if (det.classList.contains('locked')) { e.preventDefault(); ta.focus(); } });
+    ta.addEventListener('input', lock);
+    lock();
+  });
+
+  // spaced re-check
+  if (!saved || !saved.last || !list) return;
+  var gap = Date.now() - saved.last;
+  if (gap < MIN_GAP) return;
+  var days = Math.max(1, Math.round(gap / DAY));
+  var missed = items.filter(function (c) { return saved.res && saved.res[c.dataset.id] === 0; });
+  var before = Object.keys(saved.res || {}).filter(function (k) { return saved.res[k]; }).length;
+  var aside = document.createElement('aside');
+  aside.className = 'revisit';
+  aside.setAttribute('aria-label', 'Re-check');
+  aside.innerHTML = '<p><b>You were here ' + (days === 1 ? 'a day' : days + ' days') + ' ago</b> and answered ' +
+    before + ' of ' + items.length + ' check questions right. Answer them again before you reread anything: ' +
+    'recalling after a gap of days is what keeps an idea for weeks.</p>' +
+    '<p class="revisit-ctl"><button type="button" data-go>Answer again</button>' +
+    '<button type="button" data-no>Not now</button></p>';
+  var anchor = document.querySelector('.bluf') || document.querySelector('h1');
+  if (anchor) anchor.insertAdjacentElement('afterend', aside);
+  aside.querySelector('[data-no]').addEventListener('click', function () { aside.remove(); });
+  aside.querySelector('[data-go]').addEventListener('click', function () {
+    missed.slice().reverse().forEach(function (c) {
+      list.insertBefore(c, list.firstChild);
+      var q = c.querySelector('.pq-q');
+      if (q && !c.querySelector('.missed')) q.insertAdjacentHTML('afterbegin', '<span class="missed">Missed last time</span> ');
+    });
+    aside.remove();
+    var check = document.getElementById('check') || list;
+    check.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var first = list.querySelector('.cq .opt');
+    if (first) first.focus({ preventScroll: true });
+  });
+})();
+
+// deep-dive house style: keyboard navigation.
+// Shortcuts (ignored while typing or with Ctrl/Alt/Cmd):
+//   j / ]  next section     k / [  previous section     1-9  go to section N
+//   t      back to the top  e      open or close all reference parts
+//   d      dark / light theme    ?  list of shortcuts
+// Inside a step animation: Left/Right step, Space play/pause, Home/End first/last step.
+(function () {
+  var doc = document.documentElement;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---------- theme ----------
+  var theme = store.get('dd-theme');
+  if (theme) doc.setAttribute('data-theme', theme);
+  function toggleTheme() {
+    var dark = doc.getAttribute('data-theme') ? doc.getAttribute('data-theme') === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next = dark ? 'light' : 'dark';
+    doc.setAttribute('data-theme', next); store.set('dd-theme', next);
+    announce(next === 'dark' ? 'Dark theme' : 'Light theme');
+  }
+
+  // ---------- sheets in reading order ----------
+  function sheets() {
+    return Array.prototype.slice.call(document.querySelectorAll('.wrap > header, .wrap > section, #ideas > .idea-block'));
+  }
+  var railTargets = Array.prototype.map.call(document.querySelectorAll('nav.dd-rail a[href^="#"]'), function (a) {
+    return document.getElementById(a.getAttribute('href').slice(1));
+  }).filter(Boolean);
+
+  function heading(el) { return el.querySelector('h1, h2, h3') || el; }
+  function goTo(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    var h = heading(el);
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    h.focus({ preventScroll: true });
+  }
+  function currentIndex(list) {
+    var y = window.innerHeight * 0.25, cur = 0;
+    list.forEach(function (s, i) { if (s.getBoundingClientRect().top <= y) cur = i; });
+    return cur;
+  }
+
+  // ---------- live region for short announcements ----------
+  var live = document.createElement('div');
+  live.className = 'dd-sr'; live.setAttribute('aria-live', 'polite');
+  document.body.appendChild(live);
+  function announce(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
+
+  // ---------- shortcuts dialog ----------
+  var keys = [
+    ['j', ']'], 'Next section', ['k', '['], 'Previous section', ['1', '…', '9'], 'Go to section 1 to 9 (numbers as in the rail)',
+    ['t'], 'Back to the top', ['e'], 'Open or close all reference parts', ['d'], 'Dark or light theme', ['?'], 'This list',
+    ['←', '→'], 'In a step animation or the story: previous or next step', ['Space'], 'In a step animation: play or pause',
+    ['Home', 'End'], 'In a step animation: first or last step', ['Esc'], 'Close this list'
+  ];
+  var rows = '';
+  for (var i = 0; i < keys.length; i += 2) {
+    rows += '<tr><td>' + keys[i].map(function (k) { return k === '…' ? '…' : '<kbd>' + k + '</kbd>'; }).join(' ') + '</td><td>' + keys[i + 1] + '</td></tr>';
+  }
+  var dlg = document.createElement('dialog');
+  dlg.className = 'dd-keys'; dlg.setAttribute('aria-labelledby', 'dd-keys-h');
+  dlg.innerHTML = '<h2 id="dd-keys-h">Keyboard shortcuts</h2><table><tbody>' + rows + '</tbody></table>' +
+    '<p>Shortcuts are off while you type in a text box. Tab moves through every button and link; Enter or Space activates it.</p>' +
+    '<form method="dialog"><button type="submit">Close</button></form>';
+  document.body.appendChild(dlg);
+  var opener = null;
+  function openKeys() {
+    if (dlg.open) return;
+    opener = document.activeElement;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    dlg.querySelector('button').focus();
+  }
+  dlg.addEventListener('close', function () { if (opener && opener.focus) opener.focus(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  var rail = document.querySelector('nav.dd-rail');
+  if (rail) {
+    var kb = document.createElement('button');
+    kb.type = 'button'; kb.className = 'dd-keys-btn';
+    kb.innerHTML = 'Shortcuts <kbd>?</kbd>';
+    kb.setAttribute('aria-haspopup', 'dialog');
+    kb.addEventListener('click', openKeys);
+    rail.appendChild(kb);
+  }
+
+  // ---------- reference: open / close all ----------
+  function toggleRefs() {
+    var refs = document.querySelectorAll('#reference details.ref');
+    if (!refs.length) return;
+    var allOpen = Array.prototype.every.call(refs, function (d) { return d.open; });
+    refs.forEach(function (d) { d.open = !allOpen; });
+    announce(allOpen ? 'Reference closed' : 'Reference opened');
+  }
+
+  // ---------- step animations and the story: focusable, full keyboard ----------
+  document.querySelectorAll('figure.anim').forEach(function (fig) {
+    if (!fig.hasAttribute('tabindex')) fig.setAttribute('tabindex', '0');
+    fig.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Space Home End');
+    var btn = function (a) { return fig.querySelector('[data-a="' + a + '"]'); };
+    fig.addEventListener('keydown', function (e) {
+      if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
+      var back = btn('back'), next = btn('next'), play = btn('play'), n = 0;
+      if (e.key === ' ' && play) { e.preventDefault(); play.click(); }
+      else if (e.key === 'Home' && back) { e.preventDefault(); while (!back.disabled && n++ < 20) back.click(); }
+      else if (e.key === 'End' && next) { e.preventDefault(); while (!next.disabled && n++ < 20) next.click(); }
+    });
+  });
+  // the story stepper gets its focus and keys in page.js
+
+  // ---------- global shortcuts ----------
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (dlg.open && e.key !== '?') return;
+    var list = sheets(), k = e.key;
+    if (k === 'j' || k === ']') { e.preventDefault(); goTo(list[Math.min(list.length - 1, currentIndex(list) + 1)]); }
+    else if (k === 'k' || k === '[') { e.preventDefault(); goTo(list[Math.max(0, currentIndex(list) - 1)]); }
+    else if (/^[1-9]$/.test(k) && railTargets[+k - 1]) { e.preventDefault(); goTo(railTargets[+k - 1]); }
+    else if (k === 't') { e.preventDefault(); goTo(list[0]); }
+    else if (k === 'e') { e.preventDefault(); toggleRefs(); }
+    else if (k === 'd') { e.preventDefault(); toggleTheme(); }
+    else if (k === '?') { e.preventDefault(); dlg.open ? dlg.close() : openKeys(); }
+  });
+
+})();
+
+</script>
+</body>
+</html>

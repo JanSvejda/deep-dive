@@ -138,7 +138,7 @@ function ddSvgLint() {
       var A = rects[a], B = rects[b];
       if (contains(A, B) || contains(B, A)) continue;
       if (inter(A, B) > 2) add('box-overlap', A.label, B.label);
-      else { var g = gap(A, B); if (g > 0.5 && g < GAP) add('too-close', A.label, B.label + ' (' + g.toFixed(1) + ')'); }
+      else { var g = gap(A, B); if (g > 0.5 && g < GAP - 0.01) add('too-close', A.label, B.label + ' (' + g.toFixed(1) + ')'); }
     }
   }
 

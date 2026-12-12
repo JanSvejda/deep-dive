@@ -65,7 +65,10 @@ small controller toggles classes; CSS transitions do the motion.
 </figure>
 ```
 
-Controller: `set(k)` toggles `.off` / `.dim` / `.hot` from the ranges ("a" = from a, "a-b"
+Ranges: a single number stays on from that step to the end, so a highlight meant for one
+step is written `data-hot="2-3"`. Phones: the drawing shrinks until its smallest label
+would render below 9 px, then scrolls sideways; so keep labels at 11-12 px and the viewBox
+narrow (about 340-440 wide). Controller (`assets/page.js`): `set(k)` toggles `.off` / `.dim` / `.hot` from the ranges ("a" = from a, "a-b"
 = a up to b-1), applies the last `data-move` translate with step ≤ k, shows caption k,
 updates "step k+1 of n". Play runs `set(k+1)` on an interval of ~1.8 s and stops at the
 end; Back/Next stop playback. CSS: `transition: opacity .45s` for show/dim, `transform .8s`
